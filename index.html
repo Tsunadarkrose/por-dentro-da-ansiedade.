@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Por dentro da ansiedade</title>
+<meta name="claude:search" content="Experiência em 3D de tela cheia que explica a ansiedade em português, inglês e espanhol. A rolagem leva a câmera por dentro de uma cabeça de perfil e por dez ilustrações com profundidade: pensamento, corpo, ação e alarme, e de volta pelas mesmas cenas transformadas no que ajuda. A cena reage a fala, voz alta e palma, ou a toques na tela. Tem contatos de ajuda por país. Cores azul-petróleo e coral que terminam num amanhecer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="mundo" aria-hidden="true"></canvas>
+<canvas id="cena3d" aria-hidden="true"></canvas>
+<canvas id="cena" aria-hidden="true"></canvas>
+<main id="viagem"><noscript>Esta página precisa de JavaScript. / This page needs JavaScript. / Esta página necesita JavaScript.</noscript></main>
+<div id="trilho" aria-hidden="true"></div>
+<header>
+  <p id="hud" aria-live="polite"></p>
+  <select id="idioma"></select>
+  <button id="abrir" type="button"></button>
+</header>
+<aside id="lado">
+  <button id="opcoes" type="button" aria-expanded="false" aria-controls="acoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.6"/></svg><span></span></button>
+  <ul id="acoes" hidden></ul>
+</aside>
+<div id="doca">
+  <p id="nota" role="status"></p>
+  <button id="mexer" type="button" hidden></button>
+  <button id="mic" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span></span>
+  </button>
+</div>
+<dialog id="painel"></dialog>
+<div id="lvh" aria-hidden="true"></div>
+<script src="textos.js"></script>
+<script src="dados.js"></script>
+<script src="imagens.js"></script>
+<script src="ouvido.js"></script>
+<script src="cena.js"></script>
+<script src="cena3d.js"></script>
+<script src="mundo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
