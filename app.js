@@ -15,10 +15,9 @@
   canvasM.hidden = !mu; canvas3.hidden = true;
   let lingua = TEXTOS[guarda.ler('lingua')] ? guarda.ler('lingua') : TEXTOS[nav[0]] ? nav[0] : 'pt';
   let pais = PAISES[guarda.ler('pais')] ? guarda.ler('pais') : PAISES[(nav[1] || '').toUpperCase()] ? nav[1].toUpperCase() : 'XX';      // sem região no navegador, a pessoa escolhe: língua não é país
-  let dicaDada = new Set();
   const FORCAS = [0, .45, 1];                            // movimento: parado, suave, completo
   let mov = guarda.ler('ritmo') in FORCAS ? +guarda.ler('ritmo') : matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2, quieto = !mov, movAntes = mov || 2;
-  let w = 0, h = 0, passo = 0, alvo = 0, tempo = 3, ultimo = 0, atual = -1, rodando = false, respIni = 0;
+  let w = 0, h = 0, passo = 0, alvo = 0, tempo = 3, ultimo = 0, atual = -1, rodando = false;
   let passos = [], alturas = [], topo = 0;                         // cada passo é um texto na tela: {nivel, no}
   const olhar = [0, 0], mira = [0, 0], dedoXY = [.5, .5], dedoAlvo = [.5, .5];
   let marcha = 0, guia = null, entrou = false; let dedoF = 0, dedoVisto = -99, impulso = 0;
@@ -28,18 +27,20 @@
   /* ---------- texto na tela ---------- */
   function montar() {
     const t = T(); document.documentElement.lang = t.lang; document.title = t.titulo; passos = [];
-    t.niveis.forEach((n, i) => {
-      const a = el('article', {}, el(i ? 'h2' : 'h1', { textContent: n.h }), ...pars(n.p)); if (i) a.append(el('p', { className: 'par' }, el('b', { textContent: t.par[i][0] + ': ' }), t.par[i][1]));
+    const botoes = (nomes, faz) => el('p', { className: 'botoes' }, ...nomes.map((nome, i) => el('button', { type: 'button', textContent: nome, onclick: faz[i] })));
+    t.niveis.forEach((n, i) => {                         // sozinha, a cena mostra só uma frase e uma pista. O resto mora nos dois pontos de luz
+      const a = el('article', { id: 'cena-' + n.id }, el(i ? 'h2' : 'h1', { textContent: i ? n.nome : t.titulo }), el('p', { className: 'frase', textContent: n.frase }));
+      if (n.pista) a.append(el('p', { className: 'pista', textContent: n.pista }));
+      if (n.id === '2A' || n.id === '2B') a.append(botoes(t.noOp, [() => palma(), () => { observa = agoraS() + (n.id === '2B' ? 14 : 3); dizer(t.obs, 4); }]));
       if (!i) a.append(el('p', { className: 'rola', textContent: t.role }), el('p', { className: 'aviso', textContent: t.aviso }));
-      if (n.respirar) a.append(el('output', { className: 'conta' }));
-      if (i === t.niveis.length - 1) a.append(el('button', { type: 'button', textContent: t.abrirAjuda, onclick: abrirPainel }));
+      if (n.id === '5A') a.append(botoes(t.alarmeOp, [() => irPara(atual + 1), pausar, () => { mudarMov(1); dizer(t.suave); }]));
+      if (n.id === '1B') a.append(botoes(t.fimOp, [() => irPara(0), abrirPainel, encerrar]));
       passos.push({ nivel: i, no: a });
-      if (n.d) { const b = el('article', { className: 'longo' }, ...pars(n.d)); if (n.q) b.append(el('p', { className: 'pergunta' }, el('small', { textContent: t.conversa }), n.q)); passos.push({ nivel: i, no: b }); }
     });
     $('#viagem').replaceChildren(...passos.map((p) => p.no));
     $('#idioma').replaceChildren(...Object.entries(TEXTOS).map(([k, v]) => el('option', { value: k, textContent: v.nome, selected: k === lingua })));
-    $('#idioma').setAttribute('aria-label', t.idioma); $('#abrir').textContent = t.painel; $('#mexer').textContent = t.movimento[5]; $('#opcoes span').textContent = t.opcoes; $('#mexer').hidden = !quieto; $('#explorar').textContent = t.explorar;
-    if (folha.open) folha.close(); botaoMic(); montarPainel(); dicaDada.clear(); atual = -1; medir();
+    $('#idioma').setAttribute('aria-label', t.idioma); $('#abrir').textContent = t.painel; $('#mexer').textContent = t.movimento[5]; $('#opcoes span').textContent = t.opcoes; $('#mexer').hidden = !quieto; rotuloPausa(); $('#explorar').textContent = t.explorar;
+    if (folha.open) folha.close(); botaoMic(); montarPainel(); atual = -1; medir();
   }
   function montarPainel() {
     const t = T(), p = PAISES[pais], fone = (n) => el('a', { href: 'tel:' + n.replace(/\s/g, '').replace('*', '%2A'), textContent: n });
@@ -52,54 +53,66 @@
     const [mt, md] = MEDICO[lingua]; itens.push(el('li', {}, el('h3', { textContent: mt }), el('p', { textContent: md })));
     const ajuda = el('section', { id: 'ajuda' }, el('h2', { textContent: t.hAjuda }), el('label', {}, t.pais, sel));
     if (p.emerg) ajuda.append(el('p', { className: 'emerg' }, t.emerg, ...p.emerg.filter((n) => /\d/.test(n)).map(fone), ...p.emerg.filter((n) => n && !/\d/.test(n))));
-    ajuda.append(el('ul', {}, ...itens), el('p', { className: 'aviso', textContent: t.aviso }));
+    ajuda.append(el('h3', { className: 'apoio', textContent: t.apoio }), el('ul', {}, ...itens), el('p', { className: 'aviso', textContent: t.aviso }));
     painel.setAttribute('aria-label', t.painel);
     painel.replaceChildren(el('button', { type: 'button', className: 'fechar', textContent: t.fechar, onclick: () => painel.close() }), ajuda,
       el('section', { id: 'som' }, el('h2', { textContent: t.hSom }), el('dl', {}, ...t.som.map(([a, b, c]) => el('div', {}, el('dt', {}, a, el('small', { textContent: t.ou + ' ' + b })), el('dd', { textContent: c })))), ...pars([t.somNota]),
         el('fieldset', { id: 'mover' }, el('legend', { textContent: t.movimento[0] }), ...t.movimento[1].map((nome, i) => el('label', {}, el('input', { type: 'radio', name: 'mov', value: i, checked: i === mov, onchange: () => mudarMov(i) }), nome))), el('p', { textContent: t.movimento[2] })),
       el('section', { id: 'psi' }, el('h2', { textContent: t.hPsi }), ...pars(t.psi)),
       el('section', { id: 'fontes' }, el('h2', { textContent: t.hFontes }), ...pars([t.padrao, t.fontes, t.livros]),
-        el('ol', {}, ...FONTES.map(([quem, que, url]) => el('li', {}, quem + '. ', el('a', { href: url, target: '_blank', rel: 'noopener', textContent: que }))))));
+        el('ol', {}, ...FONTES.map(([quem, que, url]) => el('li', {}, quem + '. ', url ? el('a', { href: url, target: '_blank', rel: 'noopener', textContent: que }) : que)))));
   }
-  function mudarMov(i, guardar = true) { mov = i; raiz.classList.toggle('parado', !i); if (i) movAntes = i; quieto = !i; if (guardar) guarda.por('ritmo', i); $('#mexer').hidden = !quieto; const r = painel.querySelector(`input[name=mov][value="${i}"]`); if (r) r.checked = true; ler(); pintar(); rodar(); }
+  function mudarMov(i, guardar = true) { mov = i; raiz.classList.toggle('parado', !i); if (i) movAntes = i; quieto = !i; if (guardar) guarda.por('ritmo', i); $('#mexer').hidden = !quieto; rotuloPausa(); const r = painel.querySelector(`input[name=mov][value="${i}"]`); if (r) r.checked = true; ler(); pintar(); rodar(); }
   function abrirPainel() { if (folha.open) folha.close(); painel.showModal(); painel.scrollTop = 0; }
+  function pausar() { mudarMov(mov ? 0 : movAntes, false); dizer(T().movimento[mov ? 4 : 3]); }
+  function rotuloPausa() { const nome = T().nav[mov ? 2 : 3]; for (const b of document.querySelectorAll('#cena-5A .botoes button:nth-child(2), #acoes .pausa')) b.textContent = nome; }
+  function encerrar() { guia = null; soltar(); if (ouvido) { ouvido.fechar(); ouvido = null; botaoMic(); montarAcoes(); } somLigado = false; ajustarSom(); mudarMov(0, false); dizer(T().fim, 14); }
 
-  /* ---------- pontos de luz: no celular, os textos moram neles ---------- */
-  const raiz = document.documentElement, vistos = new Set(); let movel = false, pontos = [], chegou = 0, preso = 0, contas = [];
+  /* ---------- pontos de luz: os textos moram neles ---------- */
+  const raiz = document.documentElement, vistos = new Set(); let movel = false, pontos = [], chegou = 0, preso = 0;
   raiz.classList.toggle('parado', quieto);
+  const praticaDe = (n) => T().praticas[T().niveis[n].id], nomePonto = (n, i) => (i > 1 ? praticaDe(n) : T().niveis[n].pontos[i])[0], lugares = (n) => { const p = PRATICAS[T().niveis[n].id]; return p ? [...PONTOS[n], p] : PONTOS[n]; };
   function montarPontos(n) {
-    pontos = PONTOS[n].map(([lugar], i) => { const b = el('button', { type: 'button', className: 'ponto', onclick: () => abrirPonto(n, i) }, el('span', { textContent: T().pontos[n][i] })); b.classList.toggle('visto', vistos.has(n + '.' + i)); b.hidden = true; return { b, lugar }; });
+    pontos = lugares(n).map((lugar, i) => { const b = el('button', { type: 'button', className: 'ponto', onclick: () => abrirPonto(n, i) }, el('span', { textContent: nomePonto(n, i) })); b.classList.toggle('visto', vistos.has(n + '.' + i)); b.classList.toggle('pratica', i > 1); b.hidden = true; return { b, lugar }; });
     $('#pontos').replaceChildren(...pontos.map((p) => p.b)); chegou = agoraS(); $('#pontos').classList.remove('calado');
   }
   /* cada ponto fica preso a um lugar da ilustração: anda junto quando a câmera gira */
   function porPontos(q) {
-    if (!movel) return; const n = atual, k = PARADAS[n] + 1, perto = 1 - suave(.1, .3, Math.abs(passo - n)), a = q ? (q.k === k ? suave(.75, .97, q.rep) : 0) * perto : perto, postos = [];
+    const n = atual, esq0 = movel ? 30 : w * .36, embaixo = movel && w < h && !(n % 9), teto = movel && w < h && !embaixo ? passos[n].no.offsetHeight + 104 : 92, chao = !movel ? h - 120 : embaixo ? h - passos[n].no.offsetHeight - 170 : h - (n ? 104 : 84), k = PARADAS[n] + 1, perto = 1 - suave(.1, .3, Math.abs(passo - n)), a = q ? (q.k === k ? suave(.75, .97, q.rep) : 0) * perto : perto, postos = [];
     if (!quieto && agoraS() - chegou > 7) $('#pontos').classList.add('calado');
     for (const { b, lugar: [x, y, d] } of pontos) {
-      const p = a > .02 && (q ? q.naFoto(k, x, y, d || Mundo.distPista(y)) : [w * (.5 + (x - .5) * (w > h ? .7 : 1.5)), h * (.44 + (y - .47) * .7)]); b.hidden = !p || a < .3; if (b.hidden) continue;
-      let X = lim(p[0], !atual && w > h ? w * .5 : 30, w - 30), Y = lim(p[1], 92, h - (atual ? 104 : w > h ? 84 : h < 740 ? 290 : 330)); for (const o of postos) if (Math.abs(o[0] - X) < 50 && Math.abs(o[1] - Y) < 50) Y = o[1] + (Y < o[1] ? -50 : 50); postos.push([X, Y, b]);
+      const p = a > .02 && (q ? q.naFoto(k, x, y, d || Mundo.distPista(y)) : [w * ((movel ? .5 : .64) + (x - .5) * (w > h ? .7 : 1.5)), h * (.44 + (y - .47) * .7)]); b.hidden = !p || a < .3; if (b.hidden) continue;
+      let X = lim(p[0], movel && w > h ? w * .5 : esq0, w - 30), Y = lim(p[1], Math.min(teto, chao), chao); for (const o of postos) if (Math.abs(o[0] - X) < 50 && Math.abs(o[1] - Y) < 50) Y = o[1] + (Y < o[1] ? -50 : 50); postos.push([X, Y, b]);
       b.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; b.style.opacity = a.toFixed(2);
     }
     // o nome vai pro lado em que cabe, sem cobrir outro ponto nem outro nome
-    const feitos = []; for (const [X, Y, b] of postos) { const lw = b.textContent.length * 7.7 + 24, cabe = [X > w * .52, X <= w * .52].map((esq) => { const de = esq ? X - 18 - lw : X + 18, r = [de, Y - 15, de + lw, Y + 15]; return de > 4 && de + lw < w - 4 && !postos.some((o) => o[2] !== b && o[0] > r[0] - 14 && o[0] < r[2] + 14 && Math.abs(o[1] - Y) < 26) && !feitos.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]) ? [esq, r] : null; }).find(Boolean); b.classList.toggle('esq', !!cabe?.[0]); b.classList.toggle('mudo', !cabe); if (cabe) feitos.push(cabe[1]); }
-  }
-  function pecas(n, nomes) {                              // de 'p0' ou 'par' pro texto de verdade
-    const t = T(), v = t.niveis[n], par = (txt) => el('p', { textContent: txt });
-    return nomes.map((k) => k === 'q' ? el('p', { className: 'pergunta' }, el('small', { textContent: t.conversa }), v.q) : k === 'par' ? el('p', { className: 'par' }, el('b', { textContent: t.par[n][0] + ': ' }), t.par[n][1]) : k === 'dica' ? par(t.dicas[n]) : k === 'aviso' ? el('p', { className: 'aviso', textContent: t.aviso })
-      : k === 'ciclo' || k === 'degraus' ? el('ol', { className: 'passos' }, ...t[k].map((l) => el('li', { textContent: l.join(' ') }))) : k === 'conta' ? el('output', { className: 'conta' }) : k === 'socorro' ? el('button', { type: 'button', className: 'forte', textContent: t.abrirAjuda, onclick: abrirPainel }) : par((k.startsWith('n9') ? t.niveis[9].p : v[k[0]])[+k.at(-1)]));
+    const feitos = []; for (const [X, Y, b] of postos) { const lw = b.textContent.length * (movel ? 7.7 : 8.4) + 24, cabe = [X > w * .52, X <= w * .52].map((esq) => { const de = esq ? X - 18 - lw : X + 18, r = [de, Y - 15, de + lw, Y + 15]; return de > (movel ? 4 : w * .33) && de + lw < w - 4 && !postos.some((o) => o[2] !== b && o[0] > r[0] - 14 && o[0] < r[2] + 14 && Math.abs(o[1] - Y) < 26) && !feitos.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]) ? [esq, r] : null; }).find(Boolean); b.classList.toggle('esq', !!cabe?.[0]); b.classList.toggle('mudo', !cabe); if (cabe) feitos.push(cabe[1]); }
   }
   function abrirFolha(titulo, ...dentro) {
+    folha.classList.remove('pratica');
     const h2 = el('h2', { id: 'folha-t', textContent: titulo, tabIndex: -1 }), corpo = el('div', { className: 'corpo', tabIndex: 0 }, ...dentro); corpo.setAttribute('role', 'group'); corpo.setAttribute('aria-labelledby', 'folha-t'); folha.setAttribute('aria-labelledby', 'folha-t');
-    folha.replaceChildren(el('div', { className: 'topo' }, h2, el('button', { type: 'button', className: 'fechar', textContent: T().fechar, onclick: () => folha.close() })), corpo); contas = [...document.querySelectorAll('.conta')];
+    folha.replaceChildren(el('div', { className: 'topo' }, h2, el('button', { type: 'button', className: 'fechar', textContent: T().fechar, onclick: () => folha.close() })), corpo);
     if (!folha.open) { preso = scrollY; guia = null; soltar(); mira[0] = mira[1] = 0; alvo = passo; marcha = 0; raiz.classList.add('preso'); folha.showModal(); } h2.focus?.({ preventScroll: true }); rodar();      // a câmera para aqui até a folha fechar
   }
   function abrirPonto(n, i, daLista) {
-    const [, texto, mais] = PONTOS[n][i], t = T(), fim = mais ? [el('details', {}, el('summary', { textContent: t.saberMais }), ...pecas(n, mais))] : []; if (daLista) fim.push(el('button', { type: 'button', textContent: t.voltarLista, onclick: abrirLista }));
-    vistos.add(n + '.' + i); if (n === atual) pontos[i]?.b.classList.add('visto'); abrirFolha(t.pontos[n][i], ...pecas(n, texto), ...fim);
+    if (i > 1) return abrirPratica(n, daLista); const t = T(), c = t.niveis[n], fim = c.id === '3A' && !i ? [el('p', { className: 'aviso', textContent: t.corpoAviso })] : i && (c.id === '5A' || c.id === '1B') ? [el('button', { type: 'button', className: 'forte', textContent: t.abrirAjuda, onclick: abrirPainel })] : []; if (daLista) fim.push(el('button', { type: 'button', textContent: t.voltarLista, onclick: abrirLista }));
+    vistos.add(n + '.' + i); if (n === atual) pontos[i]?.b.classList.add('visto'); abrirFolha(c.pontos[i][0], ...pars([c.pontos[i][1]]), ...fim);
   }
-  function abrirLista() { const n = atual; abrirFolha(T().explorar, el('ul', { className: 'lista' }, ...T().pontos[n].map((nome, i) => el('li', {}, el('button', { type: 'button', textContent: nome, onclick: () => abrirPonto(n, i, true) }))))); }
+  /* prática: a imagem fica parada até a pessoa tocar em Experimentar. A demonstração dura oito segundos e não toca nada sozinha */
+  function abrirPratica(n, daLista) {
+    const t = T(), p = t.praticas, id = t.niveis[n].id, [nome, convite, outro, descricao] = p[id], arq = { '3A': 'apoio', '5B': 'respiracao', '4B': 'presente' }[id]; 
+    const img = (nomeArq, className, alt = '') => el('img', { src: `imagens/praticas/${nomeArq}.webp`, className, alt, width: 1040, height: 585, decoding: 'async' }), cena = el('div', { className: 'demo ' + arq }, img(id === '4B' ? 'presente' : arq, '', descricao));
+    const botao = el('button', { type: 'button', className: 'forte', textContent: p.experimentar, onclick: () => {
+      if (cena.classList.contains('toca')) { cena.classList.toggle('segura'); botao.textContent = cena.classList.contains('segura') ? p.experimentar : p.pausar; return; }
+      if (cena.children.length < 2) cena.append(...(id === '4B' ? [img('presente-fundo', 'fundo'), ...[1, 2, 3].map((k) => img('presente', 'forma f' + k))] : id === '5B' ? [img(arq, 'peito'), el('i', { className: 'luz' })] : ['banco', 'pes', 'ombros'].map((c) => el('i', { className: 'luz ' + c }))));
+      cena.classList.add('toca'); botao.textContent = p.pausar; } });
+    cena.addEventListener('animationend', (e) => { if (e.target === cena) { cena.classList.remove('toca', 'segura'); botao.textContent = p.denovo; } });
+    const acoes = el('p', { className: 'botoes' }, ...(quieto ? [] : [botao]), el('button', { type: 'button', textContent: p.voltar, onclick: () => folha.close() }), ...(daLista ? [el('button', { type: 'button', textContent: t.voltarLista, onclick: abrirLista })] : []));
+    vistos.add(n + '.2'); if (n === atual) pontos[2]?.b.classList.add('visto'); abrirFolha(nome, cena, ...pars([convite, outro]), acoes, el('p', { className: 'aviso', textContent: p.cuidado })); folha.classList.add('pratica');
+  }
+  function abrirLista() { const n = atual; abrirFolha(T().explorar, el('ul', { className: 'lista' }, ...lugares(n).map((_, i) => el('li', {}, el('button', { type: 'button', textContent: nomePonto(n, i), onclick: () => abrirPonto(n, i, true) }))))); }
   $('#explorar').onclick = abrirLista;
-  folha.addEventListener('close', () => { raiz.classList.remove('preso'); if (Math.abs(scrollY - preso) > 1) scrollTo(0, preso); folha.replaceChildren(); contas = [...document.querySelectorAll('.conta')]; ler(); rodar(); });
+  folha.addEventListener('close', () => { raiz.classList.remove('preso'); if (Math.abs(scrollY - preso) > 1) scrollTo(0, preso); folha.replaceChildren(); ler(); rodar(); });
   folha.addEventListener('click', (e) => { if (e.target === folha) folha.close(); });
   folha.addEventListener('touchmove', (e) => { const c = e.target.closest?.('.corpo'); if (!c || c.scrollHeight <= c.clientHeight) e.preventDefault(); }, { passive: false });      // ler não rola a viagem
 
@@ -135,56 +148,73 @@
     alvo = lim(b - a < .5 ? mix(a, b, f) : mix(a, b, mix(f, suave(.08, .92, f), .75)), 0, PARADAS.length - 1);
     let soma = 0, peso = 0;
     passos.forEach(({ no, topo: y }, k) => {
-      if (movel && k) return; const d = p - k, o = 1 - suave(.14, .32, Math.abs(d)); no.style.opacity = o.toFixed(3); no.classList.toggle('fora', o < .5); soma += y * o; peso += o;
-      const meio = movel ? '0px' : '-50%'; no.style.transform = `translateY(calc(${meio} + ${quieto ? 0 : Math.round(-d * 70)}px))`;
+      const d = p - k, o = 1 - suave(.14, .32, Math.abs(d)); no.style.opacity = o.toFixed(3); no.classList.toggle('fora', o < .5); soma += y * o; peso += o;
+      const meio = movel ? '0px' : '-50%'; no.style.transform = `translateY(calc(${meio} + ${quieto ? 0 : Math.round(-d * (movel ? 30 : 70))}px))`;
     });
     topo = movel ? h * 1.3 : mix(h * .72, soma / (peso || 1), Math.min(1, peso));
     const n = passos[Math.round(p)].nivel;
-    if (n !== atual) { atual = n; falaDita = false; raiz.classList.toggle('inicio', !n); montarPontos(n); montarAcoes(); botaoMic(); $('#hud').textContent = n ? T().niveis[n].hud : ''; respIni = T().niveis[n].respirar ? agoraS() : 0; contas = [...document.querySelectorAll('.conta')]; if (!respIni) for (const c of contas) c.textContent = ''; }
+    if (n !== atual) { atual = n; falaDita = false; raiz.classList.toggle('inicio', !n); montarPontos(n); montarAcoes(); botaoMic(); $('#hud').textContent = n ? T().niveis[n].nome : ''; }
   }
   const irPara = (i) => scrollTo({ top: alturas[lim(i, 0, passos.length - 1)], behavior: quieto ? 'auto' : 'smooth' });
 
   /* ---------- reações: fala acalma, voz alta abre, palma interrompe ---------- */
-  let caminho = 0, ouvido = null, abrindo = false, calmaVoz = 0, alta = 0, tPalma = -99, pausa = 0, falaDita = false, altaDita = -99, notaFim = 0;
-  /* cada cena guarda o quanto já se acalmou, e cada nó o quanto já se soltou. O silêncio não desfaz de repente: volta bem devagar */
-  const calmas = PARADAS.map(() => 0), nos = [0, 0, 0, 0], RITMO = [.2, .1, .13, .12, .13, .13, .2, .2, .2, .2]; let quietoDesde = 0, noPego = -1, nosDitos = 0, vista = null;
-  const media = () => nos.reduce((a, b) => a + b) / nos.length, vozes = () => [calmas[0], Math.max(calmas[1], media() * .9), calmas[2], calmas[3], Math.max(calmas[4], calmas[5])];
+  let ouvido = null, abrindo = false, calmaVoz = 0, alta = 0, tPalma = -99, pausa = 0, falaDita = false, altaDita = -99, notaFim = 0;
+  /* cada cena guarda o quanto já respondeu, e cada nó o quanto já se soltou. O silêncio não desfaz nada.
+     Na ida a resposta é pequena, porque a virada só vem depois do alarme */
+  const calmas = PARADAS.map(() => 0), lacos = [0, 0, 0, 0], soltos = [0, 0, 0, 0], RITMO = [.2, .1, .13, .12, .13, .13, .16, .13, .1, .2]; let fraseDita = false, observa = 0, tensa = 0, tForte = 0, noPego = -1, vez = -1, falava = false, nosDitos = 0, vista = null;
+  const vozes = () => [calmas[0] * .2, Math.max(...lacos) * .5, calmas[2] * .38, calmas[3] * .4, 0], passou = (n) => suave(.12, .5, passo - n);      // seguir em frente também resolve a cena
   const toque = { fala: false, altaAte: 0 };
-  const fases = { pulso: 0, fluxo: 3, giro: 1, coracao: 0, roda: 0, trilha: 0 };
+  const fases = { pulso: 0, fluxo: 3, giro: 1, coracao: 0, roda: 0, trilha: 0 }, M = { trecho: 0, trechoF: 0, avanco: 0, rota: 0, nos: [0, 0, 0, 0], tTrecho: -99, tNo: [-99, -99, -99, -99], onda: 0 };
   function dizer(txt, seg = 3.2) { $('#nota').textContent = txt; $('#nota').classList.add('ver'); notaFim = agoraS() + seg; rodar(); }
-  const reacao = (tipo) => (atual > 4 ? T().reacoesVolta : T().reacoes[PARADAS[atual]])[tipo];
+  const reacao = (tipo) => T().reacoes[atual][['fala', 'alta', 'palma'].indexOf(tipo)];
   /* o que dá pra fazer aqui, e o que acontece */
-  function montarAcoes() { const nomes = T().acoes[ouvido ? 'voz' : matchMedia('(pointer: coarse)').matches ? 'toque' : 'mouse']; $('#acoes').replaceChildren(...['fala', 'alta', 'palma'].map((q, i) => el('li', {}, el('b', { textContent: nomes[i] }), reacao(q)))); }
+  function montarAcoes() {
+    const nomes = T().acoes[ouvido ? 'voz' : matchMedia('(pointer: coarse)').matches ? 'toque' : 'mouse'], [antes, depois] = T().nav, b = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
+    $('#acoes').replaceChildren(...['fala', 'alta', 'palma'].map((q, i) => el('li', {}, el('b', { textContent: nomes[i] }), reacao(q))), el('li', { className: 'botoes' }, ...(atual > 0 ? [b(antes, () => irPara(atual - 1))] : []), ...(atual < 9 ? [b(depois, () => irPara(atual + 1))] : []), b('', pausar, 'pausa')), ...controleSom()); rotuloPausa();
+  }
   function abrirOpcoes(sim) { $('#acoes').hidden = !sim; $('#opcoes').setAttribute('aria-expanded', sim); }
-  function palma() {
+  const noPerto = (x, y) => (vista?.nos && x !== undefined ? vista.nos.reduce((m, p, i) => { const l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; return l < Math.max(70, p?.[2] * 1.25) && l < m[1] ? [i, l] : m; }, [-1, 1e9])[0] : -1);
+  const proximo = (l) => l.indexOf(Math.min(...l));
+  function palma(x, y, som) {
     const a = agoraS(); if (a - tPalma < .7 || painel.open || folha.open) return;   // no máximo uma onda a cada 0,7 s, sem piscar
-    tPalma = a; dizer(reacao('palma')); rodar();
+    tPalma = a; const q = noPerto(x, y), id = T().niveis[atual].id, noh = id === '2A' || id === '2B'; dizer(som && noh ? T().reacoes[0][2] : reacao('palma')); if (som && noh) return rodar();      // a palma só faz uma onda: quem solta o nó é a voz ou o toque
+    if (id === '2A') { const i = q < 0 ? proximo(lacos) : q; lacos[i] = Math.min(.34, lacos[i] + .17); M.tNo[i] = a; }
+    if (id === '2B') { const i = q < 0 ? soltos.findIndex((v) => v < .98) : q; if (i >= 0) soltos[i] = lim(soltos[i] + .34); }
+    if (id === '4A') { let i = (M.trecho + (M.tTrecho > 0 ? 1 : 0)) % 4; if (x !== undefined && vista?.naFoto) i = Mundo.ESTACOES.reduce((m, [u, v], k) => { const p = vista.naFoto(4, u, v, Mundo.distPista(v)), l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; return l < m[1] ? [k, l] : m; }, [i, 1e9])[0]; M.trecho = i; M.tTrecho = a; }
+    if (id === '5B' || id === '3B') calmas[atual] = lim(calmas[atual] + .3); if (id === '4B') calmas[atual] = 1;
+    rodar();
   }
   function reagir(dt) {
-    const a = agoraS(), d = ouvido?.ler(), fala = (d && d.fala) || toque.fala, grita = (d && d.alta) || a < toque.altaAte;
+    const a = agoraS(), d = ouvido?.ler(), olha = a < observa && (atual === 1 || atual === 8), fala = (d && d.fala) || toque.fala || olha, grita = (d && d.alta) || a < toque.altaAte;
     if (d) $('#mic').style.setProperty('--volume', (d.volume || 0).toFixed(2));
     alta = lim(alta + (grita ? dt / .35 : -dt / 1.6));
-    const falou = fala && !grita, volta = a - quietoDesde > 20 ? dt / 90 : 0; if (falou) quietoDesde = a;
-    if (falou && noPego < 0) calmas[atual] = lim(calmas[atual] + dt * RITMO[atual] * (d?.firme ? 1.35 : 1)); else for (const i in calmas) calmas[i] = Math.max(0, calmas[i] - volta);      // um som contínuo e confortável ajuda um pouco mais, mas não é preciso
-    nos.forEach((v, i) => { const vai = suave(i * .17, .49 + i * .17, calmas[1]); nos[i] = lim(i === noPego && falou ? v + dt * .24 : v < vai ? Math.min(vai, v + dt * .3) : v - volta); });
-    const meta = atual === 1 ? vozes()[1] : calmas[atual]; calmaVoz += (meta - calmaVoz) * (1 - Math.exp(-dt * 2.2)); if (Math.abs(meta - calmaVoz) < .002) calmaVoz = meta;
-    const p = a - tPalma; pausa = suave(0, .22, p) * (1 - suave(2, 3.3, p)); caminho = suave(0, .7, p) * (1 - suave(3.6, 5.6, p));
+    const falou = fala && !grita, entreNos = atual === 1 || atual === 8;
+    // som forte só conta se durar: aperta os fios até um teto, e eles voltam aos poucos. O que se soltou não se perde
+    tForte = grita ? tForte + dt : 0; tensa += ((entreNos && tForte > .35 ? .8 : 0) - tensa) * (1 - Math.exp(-dt * (tForte > .35 ? 1.1 : .8))); if (tensa < .002) tensa = 0;
+    if (falou) calmas[atual] = lim(calmas[atual] + dt * RITMO[atual] * (d?.firme ? 1.35 : 1));      // um som contínuo e confortável ajuda um pouco mais, mas não é preciso
+    if (atual === 5 && !quieto) calmas[5] = lim(calmas[5] + dt / 28);      // sem fazer nada, o dourado também chega
+    // na ida, cada fala solta um laço só, e só um pouco. Na volta, os mesmos nós se soltam por inteiro, um a um
+    if (atual === 1 && falou && (!falava || noPego >= 0 || vez < 0)) vez = noPego >= 0 ? noPego : proximo(lacos); falava = falou;
+    lacos.forEach((v, i) => { lacos[i] = atual === 1 && falou && i === vez ? Math.min(.34, v + dt * .13) : v; if (atual === 1 && falou && i === vez) M.tNo[i] = a; M.nos[i] = suave(0, .3, a - M.tNo[i] + .3) * (1 - suave(3.5, 5, a - M.tNo[i])); });
+    if (atual === 8 && falou) { const i = noPego >= 0 ? noPego : soltos.findIndex((v) => v < .98); if (i >= 0) soltos[i] = lim(soltos[i] + dt * .4); }
+    const p = a - tPalma; pausa = suave(0, .22, p) * (1 - suave(2, 3.3, p));
+    const pt = a - M.tTrecho; M.trechoF = suave(0, .5, pt) * (1 - suave(5, 7, pt)); M.avanco = suave(.2, 1.8, pt); M.rota += (calmas[6] - M.rota) * (1 - Math.exp(-dt * 1.4)); M.onda += ((falou && atual === 0 ? 1 : 0) - M.onda) * (1 - Math.exp(-dt * 2));
+    const meta = [4, 5].includes(atual) ? calmas[atual] : atual === 1 ? Math.max(...lacos) : atual === 8 ? soltos.reduce((x, y) => x + y) / 4 : calmas[atual]; calmaVoz += (meta - calmaVoz) * (1 - Math.exp(-dt * 2.2)); if (Math.abs(meta - calmaVoz) < .002) calmaVoz = meta;
     if (grita && a - altaDita > 6) { altaDita = a; dizer(reacao('alta')); }
-    else if (fala && !grita && !falaDita && (calmaVoz > .06 || noPego >= 0)) { falaDita = true; dizer(reacao('fala')); }
-    if (fala && !entrou && !quieto && !folha.open && atual === 0 && calmas[0] > .3) { entrou = true; guia = { de: scrollY, ate: alturas[1], t: 0 }; }      // no começo, a primeira fala já leva pra dentro
+    else if (falou && !falaDita && (calmaVoz > .06 || noPego >= 0)) { falaDita = true; dizer(reacao('fala')); }
+    if (fala && !entrou && !quieto && !folha.open && atual === 0 && calmas[0] > .3) { entrou = true; guia = { de: scrollY, ate: alturas[1], t: 0 }; }      // no começo, a primeira fala pode levar pra dentro. Qualquer rolagem, toque ou tecla devolve o controle
     if (guia) { guia.t += dt / 7; scrollTo(0, mix(guia.de, guia.ate, suave(0, 1, guia.t))); if (guia.t >= 1) guia = null; }
-    if (atual === 1 && !nosDitos && !notaFim && media() > .97) { nosDitos = 1; dizer(T().nos.soltos, 6); }
-    if (atual === 1 && !quieto && !dicaDada.has('no') && !notaFim && Math.abs(passo - 1) < .08) { dicaDada.add('no'); if (media() < .3) dizer(T().nos.dica, 6); }
-    if (calmaVoz > .9 && !notaFim && atual > 0 && atual < 5 && !dicaDada.has(atual)) { dicaDada.add(atual); dizer(T().dicas[atual], 9); }
+    if (atual === 8 && ouvido && !fraseDita && !notaFim && Math.abs(passo - 8) < .05) { fraseDita = true; dizer(T().frase2, 8); }
+    if (atual === 8 && !nosDitos && !notaFim && Math.min(...soltos) > .97) { nosDitos = 1; dizer(T().soltos, 6); }
     if (notaFim && a > notaFim) { notaFim = 0; $('#nota').classList.remove('ver'); }
-    return guia || fala || grita || Math.abs(meta - calmaVoz) > .001 || alta > 0 || p < 5.8 || notaFim;
+    return guia || fala || grita || Math.abs(meta - calmaVoz) > .001 || alta > 0 || tensa > 0 || p < 5.8 || pt < 7.2 || M.nos.some((v) => v > 0) || Math.abs(calmas[6] - M.rota) > .004 || notaFim;
   }
 
   /* ---------- desenho ---------- */
   function estado() {
-    const i = Math.min(PARADAS.length - 2, Math.floor(passo)), rolada = suave(.05, .95, passo - 4), s = respIni ? (agoraS() - respIni) % 10 : tempo % 10;
-    const ar = quieto && !respIni ? .5 : .5 - .5 * Math.cos(s / 10 * Math.PI * 2), desdePalma = agoraS() - tPalma;
-    return { u: quieto ? Math.round(passo) : passo, voz: vozes().map((v) => suave(0, 1, v)), z: mix(PARADAS[i], PARADAS[i + 1], suave(.05, .95, passo - i)), calma: Math.max(rolada, calmaVoz * .4), rolada, t: tempo, ar, semZoom: quieto, dedo: dedoXY, dedoF: quieto ? 0 : dedoF * FORCAS[mov], forca: FORCAS[mov], textos: T(), alta, desdePalma, f: { ...fases, nos, caminho, pausa, alta, desdePalma, ar } };
+    const i = Math.min(PARADAS.length - 2, Math.floor(passo)), rolada = suave(.05, .95, passo - 4), s = tempo % 10;
+    const ar = quieto ? .5 : .5 - .5 * Math.cos(s / 10 * Math.PI * 2), desdePalma = agoraS() - tPalma;
+    return { u: quieto ? Math.round(passo) : passo, voz: vozes().map((v) => suave(0, 1, v)), z: mix(PARADAS[i], PARADAS[i + 1], suave(.05, .95, passo - i)), calma: Math.max(rolada, calmaVoz * .4), rolada, t: tempo, ar, semZoom: quieto, dedo: dedoXY, dedoF: quieto ? 0 : dedoF * FORCAS[mov], forca: FORCAS[mov], textos: T(), alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, f: { ...fases, ...M, tensa, vira: quieto ? 1 : Math.max(calmas[5], passo > 5.5 ? 1 : 0), rota: Math.max(M.rota, passou(6)), perna: .06 + .94 * (1 - Math.max(suave(0, .9, calmas[7]), passou(7))), peito: desdePalma < 4 ? suave(0, .3, desdePalma) * (1 - suave(1.2, 4, desdePalma)) : 0, nos: lacos, soltos: soltos.map((v) => suave(0, 1, Math.max(v, passou(8)))), marcas: { ...M, perguntas: soltos.map((v) => suave(.45, .9, v)) }, pausa, alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, ar } };
   }
   function pintar() {
     if (!w) return; const e = estado();
@@ -202,13 +232,12 @@
       impulso += (lim(Math.abs(alvo - passo) * 1.6) - impulso) * (1 - Math.exp(-dt * 3));      // rolar mexe os fios, com limite
       dedoF += ((agoraS() - dedoVisto < 2.5 ? 1 : 0) - dedoF) * (1 - Math.exp(-dt * 2.5)); for (const i of [0, 1]) dedoXY[i] += (dedoAlvo[i] - dedoXY[i]) * (1 - Math.exp(-dt * 5));
       tempo += dt * mix(.5, 1, F); fases.fluxo += dt * F * mix(1, .25, c) * (1 + alta * .6 + impulso * .7); fases.giro += dt * F * (.35 + impulso * .15) * viva * mix(1, .4, c);
-      fases.pulso += dt * mix(2.6, 1, c); fases.coracao += dt * mix(1.55, .95, Math.max(c, pausa * .8)); fases.roda += dt * .2 * F * viva * (1 - calmaVoz * .75); fases.trilha += dt * F * viva * (atual > 4 ? .055 : 0);
+      fases.pulso += dt * mix(2.6, 1, c); fases.coracao += dt * mix(1.55, .95, Math.max(c, pausa * .8)); fases.roda += dt * .2 * F * viva * (1 - calmaVoz * .75); fases.trilha += dt * F * viva * (atual > 4 ? mix(.018, .06, M.rota) : 0);
       for (const i of [0, 1]) olhar[i] += (mira[i] * F - olhar[i]) * (1 - Math.exp(-dt * 4));
     } else olhar[0] = olhar[1] = 0;
     const falta = folha.open ? 0 : alvo - passo, teto = Math.max(.4, Math.abs(falta) * .8) * dt; marcha += (lim(falta * (1 - Math.exp(-dt * 3.4)), -teto, teto) / dt - marcha) * (1 - Math.exp(-dt * 6)); passo = folha.open ? passo : quieto ? alvo : Math.abs(falta) < .0005 ? alvo : passo + marcha * dt;
-    if (respIni) { const s = (agoraS() - respIni) % 10, txt = `${s < 5 ? T().resp.in : T().resp.out} ${Math.floor(s % 5) + 1}`; for (const c of contas) if (c.textContent !== txt) c.textContent = txt; }
     if (!painel.open) pintar();
-    if (document.hidden || (painel.open && !ouvido) || (quieto && !ativo && !respIni && !ouvido)) { rodando = false; return; }
+    if (document.hidden || (painel.open && !ouvido) || (quieto && !ativo && !ouvido)) { rodando = false; return; }
     requestAnimationFrame(quadro);
   }
   /* aparelho lento: primeiro menos pixels, depois menos efeitos. O 3D e o movimento continuam sempre */
@@ -229,11 +258,20 @@
     const b = $('#mic'); b.querySelector('span').textContent = ouvido ? T().voz.ouvindo : atual > 0 ? T().voz.ligar : T().voz.comecar;
     b.setAttribute('aria-pressed', !!ouvido); b.setAttribute('aria-label', ouvido ? T().voz.desligar : T().voz.ligar); if (!ouvido) b.style.removeProperty('--volume');
   }
+  /* som ambiente: começa sempre desligado, só existe com arquivo em SOM_AMBIENTE, e some antes de o microfone abrir */
+  let musica = null, somLigado = false, volume = .4, rampa = 0;
+  function levarSom(ate, seg = 1.5) { clearInterval(rampa); return new Promise((ok) => { const de = musica.volume, t0 = agoraS(); if (ate > 0) musica.play()?.catch?.(() => {}); rampa = setInterval(() => { const k = lim((agoraS() - t0) / seg); musica.volume = mix(de, ate, k); if (k >= 1) { clearInterval(rampa); if (!ate) musica.pause(); ok(); } }, 40); }); }
+  const ajustarSom = (seg) => (musica && (somLigado || !musica.paused) ? levarSom(somLigado && !ouvido && !abrindo ? volume : 0, seg) : Promise.resolve());
+  function controleSom() {
+    if (!SOM_AMBIENTE) return []; const [nome, vol] = T().ambiente;
+    return [el('li', { className: 'som' }, el('button', { type: 'button', textContent: nome, ariaPressed: String(somLigado), onclick: (e) => { musica = musica || Object.assign(new Audio(SOM_AMBIENTE), { loop: true, volume: 0 }); somLigado = !somLigado; e.target.setAttribute('aria-pressed', somLigado); ajustarSom(); } }),
+      el('label', {}, vol, el('input', { type: 'range', min: 0, max: 100, value: volume * 100, oninput: (e) => { volume = e.target.value / 100; ajustarSom(.3); } })))];
+  }
   async function alternarMic() {
     if (abrindo) return;
     if (ouvido) { ouvido.fechar(); ouvido = null; }
-    else { abrindo = true; try { ouvido = await abrirOuvido(palma); ouvido.aoCair(() => { if (ouvido) { ouvido = null; botaoMic(); } }); dizer(T().voz.dica, 7); abrirOpcoes(false); } catch { dizer(T().voz.nao, 8); } finally { abrindo = false; } }
-    botaoMic(); montarAcoes(); rodar();
+    else { abrindo = true; try { ajustarSom(.6); ouvido = await abrirOuvido(() => palma(undefined, undefined, true)); ouvido.aoCair(() => { if (ouvido) { ouvido = null; botaoMic(); ajustarSom(3); } }); dizer(T().voz.dica, 7); abrirOpcoes(false); } catch { dizer(T().voz.nao, 8); } finally { abrindo = false; } }
+    botaoMic(); montarAcoes(); ajustarSom(ouvido ? .6 : 3); rodar();
   }
   $('#mic').onclick = alternarMic;
 
@@ -244,11 +282,11 @@
   const soltar = () => { clearTimeout(dedo?.seg); toque.fala = false; dedo = null; noPego = -1; };
   addEventListener('pointerdown', (e) => {
     if (!naCena(e) || painel.open || folha.open || e.button) return;
-    dedo = { x: e.clientX, y: e.clientY, t: agoraS(), seg: setTimeout(() => { noPego = vista?.nos && atual === 1 ? vista.nos.reduce((m, p, i) => { const l = p ? Math.hypot(p[0] - e.clientX, p[1] - e.clientY) : 1e9; return l < Math.max(70, p?.[2] * 1.25) && l < m[1] ? [i, l] : m; }, [-1, 1e9])[0] : -1; toque.fala = true; rodar(); }, 380) };
+    dedo = { x: e.clientX, y: e.clientY, t: agoraS(), seg: setTimeout(() => { noPego = noPerto(e.clientX, e.clientY); toque.fala = true; rodar(); }, 380) };
   });
   addEventListener('pointerup', (e) => {
     if (!dedo) return; const curto = agoraS() - dedo.t < .32 && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) < 12; soltar(); if (!curto) return;
-    if (espera) { clearTimeout(espera); espera = 0; toque.altaAte = agoraS() + 1.4; rodar(); } else espera = setTimeout(() => { espera = 0; palma(); }, 280);
+    if (espera) { clearTimeout(espera); espera = 0; toque.altaAte = agoraS() + 2.2; rodar(); } else espera = setTimeout(() => { espera = 0; palma(e.clientX, e.clientY); }, 280);
   });
   addEventListener('pointercancel', soltar); addEventListener('blur', soltar);
   addEventListener('contextmenu', (e) => { if (naCena(e) && e.pointerType === 'touch') e.preventDefault(); });
@@ -264,8 +302,8 @@
     if (e.repeat) return;
     if (e.key === 'Escape') abrirOpcoes(false);
     if (e.key.toLowerCase() === 'i') mostrarInfo();
-    if (e.key.toLowerCase() === 'p') { mudarMov(mov ? 0 : movAntes, false); dizer(T().movimento[mov ? 4 : 3]); }
-    if (e.key === '1') { toque.fala = true; rodar(); } if (e.key === '2') { toque.altaAte = agoraS() + 1.4; rodar(); } if (e.key === '3') palma();
+    if (e.key.toLowerCase() === 'p') pausar();
+    if (e.key === '1') { toque.fala = true; rodar(); } if (e.key === '2') { toque.altaAte = agoraS() + 2.2; rodar(); } if (e.key === '3') palma();
   });
   addEventListener('keyup', (e) => { if (e.key === '1') toque.fala = false; });
 

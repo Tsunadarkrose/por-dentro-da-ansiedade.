@@ -2,11 +2,11 @@
 
 **Português** · [English](README.en.md) · [Español](README.es.md)
 
-Uma viagem em 3D pela cabeça de alguém que vive com ansiedade. A pessoa rola a página, entra pela cabeça e desce quatro níveis: o pensamento, o corpo, o que a gente faz e o alarme lá no fundo. Na volta, a câmera passa pelos mesmos lugares, agora calmos, e cada problema ganha a sua parte da solução. São dez ilustrações com volume, ligadas por túneis num caminho só.
+Uma viagem em 3D pela cabeça de alguém que vive com ansiedade. A pessoa rola a página, entra pela cabeça e desce quatro níveis: os pensamentos, o corpo, o ciclo e o alarme lá no fundo. Na volta, a câmera passa pelos mesmos lugares em outro ritmo. Cada cena mostra uma frase e dois pontos de luz que abrem explicações curtas, e três delas convidam pra uma prática breve. São dez ilustrações com volume, ligadas por túneis num caminho só.
 
 Serve pra quem quer entender o que sente e pra psicólogos que queiram uma forma simples de explicar a ansiedade.
 
-> Quem fez este projeto não é psicólogo. É um projeto aberto, sem fins lucrativos, feito a partir de material público de saúde. Ele explica, não dá diagnóstico e **não substitui atendimento**.
+> Experiência educativa independente. Não oferece diagnóstico, tratamento ou atendimento de emergência. Não somos psicólogos. O projeto é aberto, sem fins lucrativos, e **não substitui atendimento**.
 
 ## Abrir
 
@@ -26,18 +26,22 @@ Depois abra `http://localhost:8000`. O microfone só funciona em `localhost` ou 
 | Mouse, ou arrastar o dedo | Gira a cena de leve, e os fios por perto abrem espaço e brilham |
 | Tecla P | Pausa e volta o movimento |
 | Tecla I | Mostra os quadros por segundo e o modo em uso, pra quando algo travar |
-| Falar (ou segurar o dedo, ou a tecla 1) | Os nós dos pensamentos se desatam, a perna sossega aos poucos, a corrida na pista perde a pressa e o alarme pulsa mais devagar. Se a voz para, a cena fica como está e volta bem devagar |
-| Falar mais alto (ou dois toques, ou a tecla 2) | A cena se abre e a luz cresce |
-| Bater palma (ou um toque, ou a tecla 3) | Uma onda de luz passa. Na pista, outro caminho aparece por um instante |
+| Falar suavemente (ou segurar o dedo, ou a tecla 1) | Na ida, a cena responde um pouco: um laço se solta, a perna balança menos. Na volta, os mesmos nós se soltam um a um e a perna encontra outro ritmo. No silêncio, tudo fica como está |
+| Falar mais alto (ou dois toques, ou a tecla 2) | Nos pensamentos, os fios se apertam até um limite e depois voltam, sem perder o que se soltou. Nas outras cenas a luz cresce, menos no alarme |
+| Bater palma (ou um toque, ou a tecla 3) | Uma onda de luz passa. O toque também solta o nó tocado, acende um trecho do ciclo ou abre o outro caminho |
+| Pontos de luz, ou "Explorar esta cena" | Abrem as explicações e as três práticas, com a câmera parada |
 | Ajuda | Contatos por país, som, movimento e fontes |
 
-É uma tela só. A voz precisa de um toque pra ligar, porque o navegador exige. O som é analisado no aparelho, e nada é gravado nem enviado. Na abertura, a primeira fala já leva pra dentro da cabeça. Depois disso, só a rolagem move a viagem. O botão do lado mostra o que dá pra fazer em cada cena. As reações crescem aos poucos e têm intervalo mínimo entre elas, pra não piscar nem assustar.
+É uma tela só. A voz precisa de um toque pra ligar, porque o navegador exige. O som é analisado no aparelho, e nada é gravado nem enviado. Na abertura, a primeira fala leva pra dentro da cabeça, e qualquer rolagem ou toque devolve o controle. Depois disso, só a pessoa move a viagem. O botão do lado mostra o que dá pra fazer em cada cena. As reações crescem aos poucos e têm intervalo mínimo entre elas, pra não piscar nem assustar.
 
 ## Acessibilidade e privacidade
 
 - **Movimento:** em Ajuda dá pra escolher parado, suave ou completo. O site respeita a preferência do aparelho por menos movimento. Parado, o conteúdo continua inteiro e aparece um botão pra ligar o movimento.
 - **Teclado e leitor de tela:** tudo funciona sem mouse, e os textos são texto de verdade, fora das imagens.
-- **Celular:** a cena ocupa a tela toda, em pé ou deitado. Pontos de luz presos à ilustração abrem os textos numa folha, com a câmera parada. "Explorar esta cena" mostra os mesmos textos em lista.
+- **Leitura:** cada cena mostra só uma frase. Pontos de luz presos à ilustração abrem os textos numa folha, com a câmera parada. "Explorar esta cena" mostra os mesmos textos em lista.
+- **Celular:** a cena ocupa a tela toda, em pé ou deitado.
+- **Práticas:** são convites curtos, com uma demonstração silenciosa que só começa quando a pessoa toca. Com o movimento desligado, a imagem fica parada.
+- **Som ambiente:** o site é silencioso. O código está pronto pra um arquivo original ou licenciado, em `SOM_AMBIENTE`, em `dados.js`. Sem arquivo, o controle não aparece.
 - **Aparelho lento:** a página baixa a nitidez e depois alguns efeitos, sem tirar o 3D.
 - **Aparelho sem 3D:** aparece um desenho plano, com o mesmo conteúdo.
 - **Microfone:** é opcional e só liga quando a pessoa toca no botão, que fica dourado enquanto ouve. O site mede só o som, no próprio aparelho. Não reconhece palavras, não grava, não envia e não diz como a pessoa está se sentindo.
@@ -55,8 +59,9 @@ Depois abra `http://localhost:8000`. O microfone só funciona em `localhost` ou 
 | `cena.js` | As mesmas cenas em desenho plano, pra aparelho sem WebGL |
 | `imagens.js` | As imagens usadas pela reserva |
 | `imagens/camadas` | Cada ilustração separada em partes, com os mapas de altura |
+| `imagens/praticas` | As imagens das três práticas |
 | `ouvido.js` | Separa palma, voz alta e fala |
-| `app.js` | Rolagem, reações, respiração e painel |
+| `app.js` | Rolagem, reações, práticas e painel |
 | `PROMPTS.md` | A ordem das ilustrações e como trocar uma |
 
 ## Contribuir

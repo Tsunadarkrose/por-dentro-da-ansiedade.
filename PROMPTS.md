@@ -14,6 +14,10 @@ A ordem na tela é 1A, 2A, 3A, 4A, 5A, 5B, 4B, 3B, 2B, 1B. A 1B encerra a viagem
 
 A 3B original veio com uma perna a mais. `imagens/3B.webp` é uma cópia sem ela, feita a partir da original.
 
+## Imagens das práticas
+
+Três imagens extras, em `imagens/praticas`, aparecem só dentro das práticas das cenas 3A, 5B e 4B. Elas não são cenas novas.
+
 ## Trocar uma imagem
 
 Cada imagem é projetada sobre formas em 3D e separada em partes, em `imagens/camadas`:

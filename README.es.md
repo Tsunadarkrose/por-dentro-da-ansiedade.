@@ -2,11 +2,11 @@
 
 [Português](README.md) · [English](README.en.md) · **Español**
 
-Un viaje en 3D por la cabeza de alguien que vive con ansiedad. La persona se desplaza por la página, entra en la cabeza y baja cuatro niveles: el pensamiento, el cuerpo, lo que hacemos y la alarma en el fondo. A la vuelta, la cámara pasa por los mismos lugares, ahora en calma, y cada problema recibe su parte de la solución. Son diez ilustraciones con volumen, unidas por túneles en un solo camino.
+Un viaje en 3D por la cabeza de alguien que vive con ansiedad. La persona se desplaza por la página, entra en la cabeza y baja cuatro niveles: los pensamientos, el cuerpo, el ciclo y la alarma en el fondo. A la vuelta, la cámara pasa por los mismos lugares con otro ritmo. Cada escena muestra una frase y dos puntos de luz que abren explicaciones cortas, y tres de ellas invitan a una práctica breve. Son diez ilustraciones con volumen, unidas por túneles en un solo camino.
 
 Sirve para quien quiere entender lo que siente y para psicólogos que quieran una forma sencilla de explicar la ansiedad.
 
-> Quienes hicieron este proyecto no son psicólogos. Es un proyecto abierto, sin fines de lucro, hecho a partir de material público de salud. Explica, no da diagnóstico y **no reemplaza la atención profesional**.
+> Experiencia educativa independiente. No ofrece diagnóstico, tratamiento ni atención de emergencia. No somos psicólogos. El proyecto es abierto, sin fines de lucro, y **no reemplaza la atención profesional**.
 
 ## Abrir
 
@@ -26,18 +26,22 @@ Después abre `http://localhost:8000`. El micrófono solo funciona en `localhost
 | Ratón, o arrastrar el dedo | Gira un poco la escena, y los hilos cercanos abren espacio y brillan |
 | Tecla P | Pausa y reanuda el movimiento |
 | Tecla I | Muestra los cuadros por segundo y el modo en uso, para cuando algo se trabe |
-| Hablar (o mantener el dedo, o la tecla 1) | Los nudos de los pensamientos se sueltan, la pierna se calma poco a poco, la carrera en la pista pierde la prisa y la alarma late más despacio. Si la voz para, la escena queda como está y vuelve muy despacio |
-| Hablar más fuerte (o dos toques, o la tecla 2) | La escena se abre y la luz crece |
-| Dar una palmada (o un toque, o la tecla 3) | Pasa una onda de luz. En la pista, aparece otro camino por un instante |
+| Hablar suavemente (o mantener el dedo, o la tecla 1) | A la ida, la escena responde un poco: un lazo se suelta, la pierna se mueve menos. A la vuelta, los mismos nudos se sueltan uno a uno y la pierna encuentra otro ritmo. En silencio, todo queda como está |
+| Hablar más fuerte (o dos toques, o la tecla 2) | En los pensamientos, los hilos se aprietan hasta un límite y después vuelven, sin perder lo que se soltó. En las otras escenas la luz crece, menos en la alarma |
+| Dar una palmada (o un toque, o la tecla 3) | Pasa una onda de luz. El toque también suelta el nudo tocado, enciende un tramo del ciclo o abre el otro camino |
+| Puntos de luz, o "Explorar esta escena" | Abren las explicaciones y las tres prácticas, con la cámara quieta |
 | Ayuda | Contactos por país, sonido, movimiento y fuentes |
 
-Es una sola pantalla. La voz necesita un toque para activarse, porque el navegador lo exige. El sonido se analiza en tu aparato, y no se graba ni se envía nada. Al inicio, lo primero que se diga ya lleva adentro de la cabeza. Después, solo el desplazamiento mueve el viaje. El botón del lado muestra qué se puede hacer en cada escena. Las reacciones crecen poco a poco y tienen un intervalo mínimo entre ellas, para no parpadear ni asustar.
+Es una sola pantalla. La voz necesita un toque para activarse, porque el navegador lo exige. El sonido se analiza en tu aparato, y no se graba ni se envía nada. Al inicio, lo primero que se diga lleva adentro de la cabeza, y cualquier desplazamiento o toque devuelve el control. Después, solo la persona mueve el viaje. El botón del lado muestra qué se puede hacer en cada escena. Las reacciones crecen poco a poco y tienen un intervalo mínimo entre ellas, para no parpadear ni asustar.
 
 ## Accesibilidad y privacidad
 
 - **Movimiento:** en Ayuda se puede elegir quieto, suave o completo. El sitio respeta la preferencia del aparato por menos movimiento. Quieto, el contenido sigue completo y aparece un botón para activar el movimiento.
 - **Teclado y lector de pantalla:** todo funciona sin ratón, y los textos son texto de verdad, fuera de las imágenes.
-- **Celular:** la escena ocupa toda la pantalla, en vertical o en horizontal. Los puntos de luz fijos en la ilustración abren los textos en una hoja, con la cámara quieta. "Explorar esta escena" muestra los mismos textos en una lista.
+- **Lectura:** cada escena muestra solo una frase. Los puntos de luz fijos en la ilustración abren los textos en una hoja, con la cámara quieta. "Explorar esta escena" muestra los mismos textos en una lista.
+- **Celular:** la escena ocupa toda la pantalla, en vertical o en horizontal.
+- **Prácticas:** son invitaciones cortas, con una demostración silenciosa que solo empieza cuando la persona toca. Con el movimiento apagado, la imagen queda quieta.
+- **Sonido ambiente:** el sitio es silencioso. El código está listo para un archivo original o con licencia, en `SOM_AMBIENTE`, en `dados.js`. Sin archivo, el control no aparece.
 - **Aparato lento:** la página baja la nitidez y después algunos efectos, sin quitar el 3D.
 - **Aparato sin 3D:** aparece un dibujo plano, con el mismo contenido.
 - **Micrófono:** es opcional y solo se enciende cuando la persona toca el botón, que queda dorado mientras escucha. El sitio solo mide el sonido, en el propio aparato. No reconoce palabras, no graba, no envía y no dice cómo se siente la persona.
@@ -55,8 +59,9 @@ Es una sola pantalla. La voz necesita un toque para activarse, porque el navegad
 | `cena.js` | Las mismas escenas en dibujo plano, para aparatos sin WebGL |
 | `imagens.js` | Las imágenes que usa la reserva |
 | `imagens/camadas` | Cada ilustración separada en partes, con los mapas de altura |
+| `imagens/praticas` | Las imágenes de las tres prácticas |
 | `ouvido.js` | Distingue palmada, voz alta y habla |
-| `app.js` | Desplazamiento, reacciones, respiración y panel |
+| `app.js` | Desplazamiento, reacciones, prácticas y panel |
 | `PROMPTS.md` | El orden de las ilustraciones y cómo cambiar una (en portugués) |
 
 ## Contribuir

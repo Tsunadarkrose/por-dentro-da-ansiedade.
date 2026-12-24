@@ -25,23 +25,20 @@ const MEDICO = {
   en: ['A doctor or psychologist', 'Say how long it has lasted and what it gets in the way of. That is enough to start.'],
   es: ['Médico o psicólogo', 'Cuenta cuánto tiempo lleva y qué te complica. Con eso basta para empezar.'],
 };
+/* som ambiente: um arquivo original ou com licença, repetido sem emenda. Sem arquivo, o site fica em silêncio e o controle nem aparece */
+const SOM_AMBIENTE = '';
+// quem, o que, endereço e as cenas que se apoiam nela. O livro vem primeiro e não tem endereço: é a referência conceitual
 const FONTES = [
-  ['WHO', 'Anxiety disorders', 'https://www.who.int/news-room/fact-sheets/detail/anxiety-disorders'],
-  ['NIMH', 'Generalized Anxiety Disorder', 'https://www.nimh.nih.gov/health/publications/generalized-anxiety-disorder-gad'],
-  ['NHS', 'Generalised anxiety disorder (GAD)', 'https://www.nhs.uk/mental-health/conditions/generalised-anxiety-disorder-gad/'],
-  ['Centre for Clinical Interventions', 'What? Me Worry!?! (módulos 1, 2 e 9)', 'https://cci.health.wa.gov.au/Resources/For-Clinicians/Generalised-Anxiety-and-Worry'],
-  ['CNTW NHS, Maunder e Cameron', 'Anxiety: a self-help guide', 'https://selfhelp.cntw.nhs.uk/self-help-guides/anxiety/print/795'],
-  ['HealthyWA', 'Anxiety: reversing the vicious cycle', 'https://healthywa.wa.gov.au/Articles/A_E/Anxiety-reversing-the-vicious-cycle'],
-  ['Manual MSD', 'Considerações gerais sobre transtornos de ansiedade', 'https://www.msdmanuals.com/pt/casa/distúrbios-de-saúde-mental/transtornos-de-ansiedade-e-relacionados-a-fatores-estressantes/considerações-gerais-sobre-transtornos-de-ansiedade'],
-  ['Harvard Health', 'Understanding the stress response', 'https://www.health.harvard.edu/staying-healthy/understanding-the-stress-response'],
-  ['Einstein, D. A. (2014)', 'Intolerance of uncertainty: a review', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4204511'],
-  ['InformedHealth.org', 'Cognitive behavioral therapy', 'https://www.ncbi.nlm.nih.gov/books/NBK279297/'],
-  ['NHS', 'How CBT works', 'https://www.nhs.uk/conditions/cognitive-behavioural-therapy-cbt/how-it-works'],
-  ['NHS', 'Tackling your worries', 'https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/tackling-your-worries'],
-  ['NHS', 'Breathing exercises for stress', 'https://nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress'],
-  ['Healthline', 'Leg shaking', 'https://www.healthline.com/health/leg-shaking'],
-  ['Medical News Today', 'Shaky legs', 'https://www.medicalnewstoday.com/articles/326986.php'],
-  ['NHS', 'Restless legs syndrome', 'https://www.nhs.uk/conditions/restless-legs-syndrome/symptoms'],
-  ['Ministério da Saúde', 'SAMU 192', 'https://www.gov.br/saude/pt-br/composicao/saes/samu-192'],
+  ['Clark, D. A.; Beck, A. T.', 'Vencendo a ansiedade e a preocupação: com a terapia cognitivo-comportamental. Artmed, 2012', '', '1A 2A 3A 4A 5A 4B 2B'],
+  ['WHO', 'Anxiety disorders', 'https://www.who.int/news-room/fact-sheets/detail/anxiety-disorders', '1A 3A 3B 1B'],
+  ['NIMH', 'Generalized Anxiety Disorder', 'https://www.nimh.nih.gov/health/publications/generalized-anxiety-disorder-gad', '1A 3A 3B 1B'],
+  ['NHS', 'Breathing exercises for stress', 'https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/breathing-exercises-for-stress/', '5B'],
+  ['Ashford and St. Peter’s NHS', 'Relaxation, breathing, and mindful movement', 'https://www.asph.nhs.uk/relaxation-breathing-and-mindful-movement', '5B'],
+  ['WHO', 'Doing What Matters in Times of Stress', 'https://www.who.int/publications/i/item/9789240003927', '3A 4B 5B'],
+  ['Sherwood Forest Hospitals NHS', 'Grounding exercises guide', 'https://www.sfh-tr.nhs.uk/media/x41iiuvv/grounding-exercises-guide.pdf', '3A 4B'],
+  ['NHS', 'Mindfulness', 'https://www.nhs.uk/mental-health/self-help/tips-and-support/mindfulness/', '3A 5B'],
+  ['HealthyWA', 'Anxiety: reversing the vicious cycle', 'https://healthywa.wa.gov.au/Articles/A_E/Anxiety-reversing-the-vicious-cycle', '4A'],
+  ['NHS', 'Tackling your worries', 'https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/tackling-your-worries', '4B 2B'],
+  ['NHS', 'Restless legs syndrome', 'https://www.nhs.uk/conditions/restless-legs-syndrome/symptoms', '3A'],
 ];
-if (typeof module !== 'undefined') module.exports = { PAISES, MEDICO, FONTES };
+if (typeof module !== 'undefined') module.exports = { PAISES, MEDICO, FONTES, SOM_AMBIENTE };

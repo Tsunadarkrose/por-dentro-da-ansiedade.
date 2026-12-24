@@ -4,7 +4,7 @@ class Detector {
   constructor(taxa, aoPalma = () => {}) {
     this.taxa = taxa; this.passo = Math.round(taxa * .005); this.aoPalma = aoPalma; this.resto = [];
     this.n = 0; this.chao = .004; this.hist = new Float32Array(64); this.nivel = 0; this.media = 0; this.voz = .035;
-    this.golpe = null; this.livre = 0; this.falando = 0; this.gritando = 0; this.fala = 0; this.alta = 0; this.ant = 0;
+    this.golpe = null; this.livre = 0; this.falando = 0; this.gritando = 0; this.fala = 0; this.alta = 0; this.ant = 0; this.ouvidos = 0;
   }
   ouvir(pcm) {                                            // amostras de -1 a 1, na ordem em que chegaram
     let b = this.resto.length ? Float32Array.from([...this.resto, ...pcm]) : pcm, i = 0;
@@ -31,9 +31,11 @@ class Detector {
     this.nivel += (r - this.nivel) * (r > this.nivel ? .12 : .025);
     const pos = n < this.livre, fala = !pos && this.nivel > Math.max(.006, this.chao * 3.2);
     this.falando = fala ? this.falando + 1 : Math.max(0, this.falando - 2);
-    const forte = fala && this.nivel > Math.max(.075, this.voz * 2.3);
+    // o volume confortável é o da própria pessoa: o primeiro segundo e meio de fala ensina, e ele segue se ajustando
+    const aprende = fala && this.ouvidos < 300; if (aprende) { this.ouvidos++; this.voz += (Math.min(.2, this.nivel) - this.voz) * .015; }
+    const forte = fala && !aprende && this.nivel > Math.max(.02, this.voz * 2.1);
     this.gritando = forte ? this.gritando + 1 : Math.max(0, this.gritando - 3);
-    if (this.falando > 40 && !forte) this.voz += (Math.min(.12, this.nivel) - this.voz) * .0015;   // aprende o seu volume normal
+    if (this.falando > 40 && !aprende) this.voz += (Math.min(.2, this.nivel) - this.voz) * (forte ? .0002 : .0015);
     this.falando = Math.min(this.falando, 90); this.gritando = Math.min(this.gritando, 60);
     this.seguida = fala && !forte && r > this.nivel * .3 ? (this.seguida || 0) + 1 : Math.max(0, (this.seguida || 0) - 12); this.firme = this.seguida > 180 ? 1 : 0;      // um som sustentado: quase um segundo sem pausa
     this.fala = this.falando > 34 ? 1 : 0;                // uns 170 ms de voz seguida
