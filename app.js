@@ -69,7 +69,7 @@
   function encerrar() { guia = null; soltar(); if (ouvido) { ouvido.fechar(); ouvido = null; botaoMic(); montarAcoes(); } somLigado = false; ajustarSom(); mudarMov(0, false); dizer(T().fim, 14); }
 
   /* ---------- pontos de luz: os textos moram neles ---------- */
-  const raiz = document.documentElement, vistos = new Set(); let movel = false, pontos = [], chegou = 0, preso = 0;
+  const raiz = document.documentElement, vistos = new Set(); let nomesVistos = [], nomesF = 1, movel = false, pontos = [], chegou = 0, preso = 0;
   raiz.classList.toggle('parado', quieto);
   const praticaDe = (n) => T().praticas[T().niveis[n].id], nomePonto = (n, i) => (i > 1 ? praticaDe(n) : T().niveis[n].pontos[i])[0], lugares = (n) => { const p = PRATICAS[T().niveis[n].id]; return p ? [...PONTOS[n], p] : PONTOS[n]; };
   function montarPontos(n) {
@@ -87,6 +87,7 @@
     }
     // o nome vai pro lado em que cabe, sem cobrir outro ponto nem outro nome
     const feitos = []; for (const [X, Y, b] of postos) { const lw = b.textContent.length * (movel ? 7.7 : 8.4) + 24, cabe = [X > w * .52, X <= w * .52].map((esq) => { const de = esq ? X - 18 - lw : X + 18, r = [de, Y - 15, de + lw, Y + 15]; return de > (!movel ? w * .33 : w < h ? 4 : w * (n ? .41 : .455)) && de + lw < w - 4 && !postos.some((o) => o[2] !== b && o[0] > r[0] - 14 && o[0] < r[2] + 14 && Math.abs(o[1] - Y) < 26) && !feitos.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]) ? [esq, r] : null; }).find(Boolean); b.classList.toggle('esq', !!cabe?.[0]); b.classList.toggle('mudo', !cabe); if (cabe) feitos.push(cabe[1]); }
+    nomesVistos = postos.map((p) => p[1]); nomesF += ((quieto || agoraS() - chegou < 7 ? 1 : 0) - nomesF) * .06; if (quieto) nomesF = 1;      // enquanto os nomes dos pontos estão à vista, as dúvidas desviam deles
   }
   function abrirFolha(titulo, ...dentro) {
     folha.classList.remove('pratica');
@@ -228,7 +229,8 @@
   function pintar() {
     if (!w) return; const e = estado();
     vista = null;
-    if (mu) { vista = mu.viajar(w, h, { ...e, olhar, leve }); Mundo.legendar(g, w, h, vista, T(), topo, veu); }
+    if (mu) { vista = mu.viajar(w, h, { ...e, olhar, leve }); vista.soltura = lacos.reduce((x, y) => x + y) / 4; vista.teto = 74 + (passos[1]?.no.offsetHeight || 130); vista.evita = [...nomesVistos.map((y) => [y, nomesF]), ...(vista.nos || []).map((p, i) => [p?.[1] || 0, atual === 1 ? M.nos[i] : 0])];
+      Mundo.legendar(g, w, h, vista, T(), topo, veu); }
     else { veu.style.opacity = 0; if (c3) Cena3D.sobrepor(g, w, h, c3.desenhar(w, h, { ...e, olhar, rotulos: true }), e.rolada, T(), topo); else Cena.desenhar(g, w, h, { ...e, topo }); }
     porPontos(vista);
   }
