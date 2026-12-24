@@ -153,3 +153,4 @@ html:not(.movel) #folha{width:min(400px,34vw);margin:auto auto auto var(--folga)
 #acoes .som button[aria-pressed=true]{background:var(--sol);color:#3b2214}#acoes .som label{display:flex;align-items:center;gap:10px;margin-top:8px}#acoes .som input{flex:1;accent-color:var(--sol)}
 @media(prefers-reduced-motion:reduce){.demo *{animation:none!important}}
 #mic{transition:box-shadow .12s}#mic.ouviu{border-color:#fff;outline:3px solid rgba(255,211,170,.75);outline-offset:3px}
+article .credito{font-size:12px;line-height:1.3;opacity:.72;margin:10px 0 0}.movel article .credito{font-size:11px;margin:5px 0 0}

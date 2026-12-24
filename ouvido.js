@@ -60,11 +60,13 @@ async function abrirOuvido(aoPalma) {
   // sem os filtros do navegador, que apagam palmas e nivelam o volume
   let fluxo; try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { ctx.close(); throw e; }
   const an = ctx.createAnalyser();
-  an.fftSize = 16384; ctx.createMediaStreamSource(fluxo).connect(an); await ctx.resume();
-  const det = new Detector(ctx.sampleRate, aoPalma), buf = new Float32Array(an.fftSize); let ultimo = ctx.currentTime;
+  an.fftSize = 16384; ctx.createMediaStreamSource(fluxo).connect(an); await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 1200))]);      // alguns celulares demoram a responder a este pedido, e o botão não pode ficar preso
+  const det = new Detector(ctx.sampleRate, aoPalma), buf = new Float32Array(an.fftSize); let ultimo = ctx.currentTime, acordando = false;
   return {
     det,
-    ler() {                                               // lê só o que chegou desde o quadro anterior
+    ler() {
+      if (ctx.state !== 'running' && ctx.state !== 'closed' && !acordando) { acordando = true; Promise.resolve(ctx.resume()).catch(() => {}); setTimeout(() => { acordando = false; }, 1000); }      // uma ligação ou um aviso do celular pausa a escuta: aqui ela volta
+      // lê só o que chegou desde o quadro anterior
       const agora = ctx.currentTime, novas = Math.min(buf.length, Math.round((agora - ultimo) * ctx.sampleRate)); ultimo = agora;
       if (novas > 0) { an.getFloatTimeDomainData(buf); det.ouvir(buf.subarray(buf.length - novas)); }
       return det;

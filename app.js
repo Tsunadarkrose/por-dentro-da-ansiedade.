@@ -32,7 +32,7 @@
       const a = el('article', { id: 'cena-' + n.id }, el(i ? 'h2' : 'h1', { textContent: i ? n.nome : t.titulo }), el('p', { className: 'frase', textContent: n.frase }));
       if (n.pista) a.append(el('p', { className: 'pista', textContent: n.pista }));
       if (n.id === '2A' || n.id === '2B') a.append(botoes(t.noOp, [() => soltarNo(), () => { observa = agoraS() + 14; dizer(t.obs, 4); }]));
-      if (!i) a.append(el('p', { className: 'rola', textContent: t.role }), el('p', { className: 'aviso', textContent: t.aviso }));
+      if (!i) a.append(el('p', { className: 'rola', textContent: t.role }), el('p', { className: 'aviso', textContent: t.aviso }), el('p', { className: 'credito', textContent: t.credito }));
       if (n.id === '5A') a.append(botoes(t.alarmeOp, [() => irPara(atual + 1), pausar, () => { mudarMov(1); dizer(t.suave); }]));
       if (n.id === '1B') a.append(botoes(t.fimOp, [() => irPara(0), abrirPainel, encerrar]));
       passos.push({ nivel: i, no: a });
@@ -86,7 +86,7 @@
       b.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; b.style.opacity = a.toFixed(2);
     }
     // o nome vai pro lado em que cabe, sem cobrir outro ponto nem outro nome
-    const feitos = []; for (const [X, Y, b] of postos) { const lw = b.textContent.length * (movel ? 7.7 : 8.4) + 24, cabe = [X > w * .52, X <= w * .52].map((esq) => { const de = esq ? X - 18 - lw : X + 18, r = [de, Y - 15, de + lw, Y + 15]; return de > (movel ? 4 : w * .33) && de + lw < w - 4 && !postos.some((o) => o[2] !== b && o[0] > r[0] - 14 && o[0] < r[2] + 14 && Math.abs(o[1] - Y) < 26) && !feitos.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]) ? [esq, r] : null; }).find(Boolean); b.classList.toggle('esq', !!cabe?.[0]); b.classList.toggle('mudo', !cabe); if (cabe) feitos.push(cabe[1]); }
+    const feitos = []; for (const [X, Y, b] of postos) { const lw = b.textContent.length * (movel ? 7.7 : 8.4) + 24, cabe = [X > w * .52, X <= w * .52].map((esq) => { const de = esq ? X - 18 - lw : X + 18, r = [de, Y - 15, de + lw, Y + 15]; return de > (!movel ? w * .33 : w < h ? 4 : w * (n ? .41 : .455)) && de + lw < w - 4 && !postos.some((o) => o[2] !== b && o[0] > r[0] - 14 && o[0] < r[2] + 14 && Math.abs(o[1] - Y) < 26) && !feitos.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]) ? [esq, r] : null; }).find(Boolean); b.classList.toggle('esq', !!cabe?.[0]); b.classList.toggle('mudo', !cabe); if (cabe) feitos.push(cabe[1]); }
   }
   function abrirFolha(titulo, ...dentro) {
     folha.classList.remove('pratica');
@@ -176,7 +176,7 @@
   function abrirOpcoes(sim) { $('#acoes').hidden = !sim; $('#opcoes').setAttribute('aria-expanded', sim); }
   const noPerto = (x, y) => (vista?.nos && x !== undefined ? vista.nos.reduce((m, p, i) => { const l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; return l < Math.max(70, p?.[2] * 1.25) && l < m[1] ? [i, l] : m; }, [-1, 1e9])[0] : -1);
   /* os mesmos nós na ida e na volta, cada lado com o seu estado */
-  const nosDaqui = () => (atual === 1 ? lacos : atual === 8 ? soltos : null), falta = (l) => [1, 0, 3, 2].find((i) => l[i] < .985) ?? -1;      // começa pelo nó mais à vista
+  const nosDaqui = () => (atual === 1 ? lacos : atual === 8 ? soltos : null), falta = (l) => (movel && w < h ? [3, 2, 1, 0] : [1, 0, 3, 2]).find((i) => l[i] < .985) ?? -1;      // começa pelo nó mais à vista: no celular em pé, os de cima ficam atrás do texto
   function soltarNo(i = -1, quanto = 1) { const l = nosDaqui(); if (!l) return; if (i < 0) i = vez >= 0 && l[vez] < .985 ? vez : falta(l); if (i < 0) return; vez = i; puxao[i] = Math.max(puxao[i], Math.min(quanto, 1 - l[i])); M.tNo[i] = agoraS(); dizer(reacao('palma')); rodar(); }
   function desatar(dt, falou, grita, firme) {
     const l = nosDaqui(), a = agoraS(); if (l && falou) { if (noPego >= 0) vez = noPego; else if (vez < 0 || l[vez] >= .985) vez = falta(l); }      // fica no mesmo nó até ele soltar, mesmo com pausas
