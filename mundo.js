@@ -331,7 +331,7 @@ const Mundo = (() => {
       const pessoa = (q, img, x, y, a, vira, dist, passo = 0) => { const e = distPista(.64) / dist; if (a > .01) camadaF(P.anda, TELA, { ...q, uImg: tex[img], uMostra: a, uFund: mix(dist, q.uRasoD + dist * .1, q.uRaso) * .995, uFlip: vira ? 1 : 0, uPasso: passo, uRoda: 0, uPoco: 0, uSpr: [(x + e * (vira ? -1 : 1)) / 1672, 1 - (y - 49 * e) / 941, 40 * e / 1672, 64 * e / 941] }); };
       const caminha = (q, a, fund) => { if (!tex['4B-pessoa']) return; const n = f.trilha || 0, p = n % 1, [x, y] = TRILHA_(p * .97); pessoa(q, '4B-pessoa', x, y + 5 - Math.abs(Math.sin(p * 70)) * 2, a * (1 - suave(.78, .98, p)) * (n > 1 ? suave(0, .05, p) : 1), 0, fund(x / 1672, y / 941), p * 70); };
 
-      const nos = (a) => M.nos.forEach((m, i) => fio(m, { ...cores, uCorB: mixV([1, .4, .26], [1, .56, .26], virada), uNo: 1, uTensa: f.tensa * forca, uMorf: volta ? (f.soltos ? f.soltos[i] : 1) : f.nos ? f.nos[i] : 0, uCentro: m.c, uMexe: .07 * forca, uNevoa: .03, uGrosso: 1, uA: a, uLado: S.uLado }));
+      const nos = (a, solto = a) => M.nos.forEach((m, i) => { const q = volta ? (f.soltos ? f.soltos[i] : 1) : f.nos ? f.nos[i] : 0, luz = f.vivo ? f.vivo[i] : 0; fio(m, { ...cores, uCorB: mixV([1, .4, .26], [1, .5, .2], virada), uNo: 1, uTensa: f.tensa * forca, uMorf: q, uCentro: m.c, uMexe: .07 * forca, uNevoa: .03, uGrosso: 1 + luz * .15, uA: mix(a, solto, q) * (1 + luz * (volta ? .3 : .55)), uLado: S.uLado }); });
       const CENAS = {
         5(parte) {                                              // alarme: na virada, o dourado nasce no núcleo e se espalha
           if (parte === 1 || !tex['5A-fundo']) return; const q = cena_(5), mt = tex['5B-base'] ? virada : 0; camadas(C.c5, '5A-fundo', '5A-base', { ...q, uCorre: 0, uOndula: .4, uExpande: .16 * forca, uMistura: mt, uImg2: tex['5B-fundo'], uBase2: tex['5B-base'] });
@@ -352,7 +352,7 @@ const Mundo = (() => {
         },
         2(parte) {                                              // pensamentos: o novelo na ida, as ondas na volta
           const n = '2' + L; if (parte === 0 || !tex[n]) return; const q = cena_(2); if (!dentro) q.uPenaY = 1.5;
-          if (volta) { camadas(C.mar, n, n + 'b', { ...q, uMar: forca * 2.4, uCorre: .075 * forca, uRaio: .3 }); nos(.2); return bolhas(n, q, [7, 11, 9, 7.5, 9.5, 7, 11, 8.5, 5]); }
+          if (volta) { camadas(C.mar, n, n + 'b', { ...q, uMar: forca * 2.4, uCorre: .075 * forca, uRaio: .3 }); nos(.36, .22); return bolhas(n, q, [7, 11, 9, 7.5, 9.5, 7, 11, 8.5, 5]); }
           const c = vz(2); camadas(C.funil, n, n + 'b', { ...q, uCorre: 0, uRoda: 1.7 * forca * (1 - c * .75) * (1 - f.pausa * .8), uImg2: tex['2B'], uBase2: tex['2Bb'], uMistura: 0, uVoz: c * .1 }, (i) => ({ uRaio: .42 + i * .03 })); nos(.42); bolhas(n, q, [6.5, 11, 9, 7.5, 10, 13, 12, 6.8, 11, 9.5, 8.5, 5]);
         },
       };

@@ -26,8 +26,8 @@ Después abre `http://localhost:8000`. El micrófono solo funciona en `localhost
 | Ratón, o arrastrar el dedo | Gira un poco la escena, y los hilos cercanos abren espacio y brillan |
 | Tecla P | Pausa y reanuda el movimiento |
 | Tecla I | Muestra los cuadros por segundo y el modo en uso, para cuando algo se trabe |
-| Hablar suavemente (o mantener el dedo, o la tecla 1) | A la ida, la escena responde un poco: un lazo se suelta, la pierna se mueve menos. A la vuelta, los mismos nudos se sueltan uno a uno y la pierna encuentra otro ritmo. En silencio, todo queda como está |
-| Hablar más fuerte (o dos toques, o la tecla 2) | En los pensamientos, los hilos se aprietan hasta un límite y después vuelven, sin perder lo que se soltó. En las otras escenas la luz crece, menos en la alarma |
+| Hablar (o mantener el dedo, o la tecla 1) | En los pensamientos, los nudos se sueltan uno a uno, a la ida y a la vuelta. En las otras escenas de la ida la respuesta es pequeña, y a la vuelta la pierna encuentra otro ritmo. En silencio, todo queda como está |
+| Hablar más fuerte (o dos toques, o la tecla 2) | En los pensamientos, los hilos se aprietan un poco y el nudo se suelta más despacio. En las otras escenas la luz crece, menos en la alarma |
 | Dar una palmada (o un toque, o la tecla 3) | Pasa una onda de luz. El toque también suelta el nudo tocado, enciende un tramo del ciclo o abre el otro camino |
 | Puntos de luz, o "Explorar esta escena" | Abren las explicaciones y las tres prácticas, con la cámara quieta |
 | Ayuda | Contactos por país, sonido, movimiento y fuentes |

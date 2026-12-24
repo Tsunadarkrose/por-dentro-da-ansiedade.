@@ -152,3 +152,4 @@ html:not(.movel) #folha{width:min(400px,34vw);margin:auto auto auto var(--folga)
 @keyframes tempo{to{outline-color:transparent}}@keyframes passa{0%,100%{opacity:0}45%,60%{opacity:1}}@keyframes respira{0%,100%{opacity:.25;transform:scale(1)}50%{opacity:1;transform:scale(1.022)}}@keyframes some{0%,100%{opacity:0}6%,97%{opacity:1}}@keyframes surge{from{opacity:0}35%,to{opacity:1}}
 #acoes .som button[aria-pressed=true]{background:var(--sol);color:#3b2214}#acoes .som label{display:flex;align-items:center;gap:10px;margin-top:8px}#acoes .som input{flex:1;accent-color:var(--sol)}
 @media(prefers-reduced-motion:reduce){.demo *{animation:none!important}}
+#mic{transition:box-shadow .12s}#mic.ouviu{border-color:#fff;outline:3px solid rgba(255,211,170,.75);outline-offset:3px}

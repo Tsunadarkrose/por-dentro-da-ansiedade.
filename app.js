@@ -31,7 +31,7 @@
     t.niveis.forEach((n, i) => {                         // sozinha, a cena mostra só uma frase e uma pista. O resto mora nos dois pontos de luz
       const a = el('article', { id: 'cena-' + n.id }, el(i ? 'h2' : 'h1', { textContent: i ? n.nome : t.titulo }), el('p', { className: 'frase', textContent: n.frase }));
       if (n.pista) a.append(el('p', { className: 'pista', textContent: n.pista }));
-      if (n.id === '2A' || n.id === '2B') a.append(botoes(t.noOp, [() => palma(), () => { observa = agoraS() + (n.id === '2B' ? 14 : 3); dizer(t.obs, 4); }]));
+      if (n.id === '2A' || n.id === '2B') a.append(botoes(t.noOp, [() => soltarNo(), () => { observa = agoraS() + 14; dizer(t.obs, 4); }]));
       if (!i) a.append(el('p', { className: 'rola', textContent: t.role }), el('p', { className: 'aviso', textContent: t.aviso }));
       if (n.id === '5A') a.append(botoes(t.alarmeOp, [() => irPara(atual + 1), pausar, () => { mudarMov(1); dizer(t.suave); }]));
       if (n.id === '1B') a.append(botoes(t.fimOp, [() => irPara(0), abrirPainel, encerrar]));
@@ -160,9 +160,10 @@
   /* ---------- reações: fala acalma, voz alta abre, palma interrompe ---------- */
   let ouvido = null, abrindo = false, calmaVoz = 0, alta = 0, tPalma = -99, pausa = 0, falaDita = false, altaDita = -99, notaFim = 0;
   /* cada cena guarda o quanto já respondeu, e cada nó o quanto já se soltou. O silêncio não desfaz nada.
-     Na ida a resposta é pequena, porque a virada só vem depois do alarme */
-  const calmas = PARADAS.map(() => 0), lacos = [0, 0, 0, 0], soltos = [0, 0, 0, 0], RITMO = [.2, .1, .13, .12, .13, .13, .16, .13, .1, .2]; let fraseDita = false, observa = 0, tensa = 0, tForte = 0, noPego = -1, vez = -1, falava = false, nosDitos = 0, vista = null;
-  const vozes = () => [calmas[0] * .2, Math.max(...lacos) * .5, calmas[2] * .38, calmas[3] * .4, 0], passou = (n) => suave(.12, .5, passo - n);      // seguir em frente também resolve a cena
+     Na ida só os nós se soltam: o redemoinho em volta continua tenso até o alarme */
+  const vel = [0, 0, 0, 0], puxao = [0, 0, 0, 0], vivo = [0, 0, 0, 0];      // de cada nó: a velocidade, o quanto um toque ainda vai soltar e o brilho de quem está sendo desatado
+  const calmas = PARADAS.map(() => 0), lacos = [0, 0, 0, 0], soltos = [0, 0, 0, 0], RITMO = [.2, .1, .13, .12, .13, .13, .16, .13, .1, .2]; let fraseDita = false, observa = 0, tensa = 0, tForte = 0, noPego = -1, vez = -1, nosDitos = 0, vista = null;
+  const vozes = () => [calmas[0] * .2, Math.max(...lacos) * .16, calmas[2] * .38, calmas[3] * .4, 0], passou = (n) => suave(.12, .5, passo - n);      // seguir em frente também resolve a cena
   const toque = { fala: false, altaAte: 0 };
   const fases = { pulso: 0, fluxo: 3, giro: 1, coracao: 0, roda: 0, trilha: 0 }, M = { trecho: 0, trechoF: 0, avanco: 0, rota: 0, nos: [0, 0, 0, 0], tTrecho: -99, tNo: [-99, -99, -99, -99], onda: 0 };
   function dizer(txt, seg = 3.2) { $('#nota').textContent = txt; $('#nota').classList.add('ver'); notaFim = agoraS() + seg; rodar(); }
@@ -174,12 +175,23 @@
   }
   function abrirOpcoes(sim) { $('#acoes').hidden = !sim; $('#opcoes').setAttribute('aria-expanded', sim); }
   const noPerto = (x, y) => (vista?.nos && x !== undefined ? vista.nos.reduce((m, p, i) => { const l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; return l < Math.max(70, p?.[2] * 1.25) && l < m[1] ? [i, l] : m; }, [-1, 1e9])[0] : -1);
-  const proximo = (l) => l.indexOf(Math.min(...l));
+  /* os mesmos nós na ida e na volta, cada lado com o seu estado */
+  const nosDaqui = () => (atual === 1 ? lacos : atual === 8 ? soltos : null), falta = (l) => [1, 0, 3, 2].find((i) => l[i] < .985) ?? -1;      // começa pelo nó mais à vista
+  function soltarNo(i = -1, quanto = 1) { const l = nosDaqui(); if (!l) return; if (i < 0) i = vez >= 0 && l[vez] < .985 ? vez : falta(l); if (i < 0) return; vez = i; puxao[i] = Math.max(puxao[i], Math.min(quanto, 1 - l[i])); M.tNo[i] = agoraS(); dizer(reacao('palma')); rodar(); }
+  function desatar(dt, falou, grita, firme) {
+    const l = nosDaqui(), a = agoraS(); if (l && falou) { if (noPego >= 0) vez = noPego; else if (vez < 0 || l[vez] >= .985) vez = falta(l); }      // fica no mesmo nó até ele soltar, mesmo com pausas
+    for (let i = 0; i < 4; i++) {
+      const v = l ? l[i] : 1, voz = l && falou && i === vez && v < 1, meta = voz ? (grita ? .24 : firme ? .5 : .42) : puxao[i] > 0 && v < 1 ? .5 : 0;
+      vel[i] += (meta - vel[i]) * (1 - Math.exp(-dt * (meta ? 5 : 2.5))); if (vel[i] < .002) vel[i] = 0;
+      if (l && vel[i]) { const anda = Math.min(1 - v, vel[i] * dt); l[i] = v + anda; if (!voz) puxao[i] = Math.max(0, puxao[i] - anda); if (l[i] > .985) { l[i] = 1; puxao[i] = 0; } } if (!l) puxao[i] = vel[i] = 0;
+      if (meta) M.tNo[i] = a; vivo[i] += ((meta ? 1 : 0) - vivo[i]) * (1 - Math.exp(-dt * 5)); if (vivo[i] < .004) vivo[i] = 0;
+      M.nos[i] = suave(0, .3, a - M.tNo[i] + .3) * (1 - suave(3.5, 5, a - M.tNo[i]));
+    }
+  }
   function palma(x, y, som) {
     const a = agoraS(); if (a - tPalma < .7 || painel.open || folha.open) return;   // no máximo uma onda a cada 0,7 s, sem piscar
     tPalma = a; const q = noPerto(x, y), id = T().niveis[atual].id, noh = id === '2A' || id === '2B'; dizer(som && noh ? T().reacoes[0][2] : reacao('palma')); if (som && noh) return rodar();      // a palma só faz uma onda: quem solta o nó é a voz ou o toque
-    if (id === '2A') { const i = q < 0 ? proximo(lacos) : q; lacos[i] = Math.min(.34, lacos[i] + .17); M.tNo[i] = a; }
-    if (id === '2B') { const i = q < 0 ? soltos.findIndex((v) => v < .98) : q; if (i >= 0) soltos[i] = lim(soltos[i] + .34); }
+    if (noh) soltarNo(q, .55);
     if (id === '4A') { let i = (M.trecho + (M.tTrecho > 0 ? 1 : 0)) % 4; if (x !== undefined && vista?.naFoto) i = Mundo.ESTACOES.reduce((m, [u, v], k) => { const p = vista.naFoto(4, u, v, Mundo.distPista(v)), l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; return l < m[1] ? [k, l] : m; }, [i, 1e9])[0]; M.trecho = i; M.tTrecho = a; }
     if (id === '5B' || id === '3B') calmas[atual] = lim(calmas[atual] + .3); if (id === '4B') calmas[atual] = 1;
     rodar();
@@ -188,33 +200,30 @@
     const a = agoraS(), d = ouvido?.ler(), olha = a < observa && (atual === 1 || atual === 8), fala = (d && d.fala) || toque.fala || olha, grita = (d && d.alta) || a < toque.altaAte;
     if (d) $('#mic').style.setProperty('--volume', (d.volume || 0).toFixed(2));
     alta = lim(alta + (grita ? dt / .35 : -dt / 1.6));
-    const falou = fala && !grita, entreNos = atual === 1 || atual === 8;
-    // som forte só conta se durar: aperta os fios até um teto, e eles voltam aos poucos. O que se soltou não se perde
-    tForte = grita ? tForte + dt : 0; tensa += ((entreNos && tForte > .35 ? .8 : 0) - tensa) * (1 - Math.exp(-dt * (tForte > .35 ? 1.1 : .8))); if (tensa < .002) tensa = 0;
-    if (falou) calmas[atual] = lim(calmas[atual] + dt * RITMO[atual] * (d?.firme ? 1.35 : 1));      // um som contínuo e confortável ajuda um pouco mais, mas não é preciso
+    const falou = fala || grita, entreNos = atual === 1 || atual === 8;      // qualquer voz solta. A forte solta mais devagar e aperta os fios um pouco, por pouco tempo
+    $('#mic').classList.toggle('ouviu', !!d?.fala);
+    tForte = grita ? tForte + dt : 0; tensa += ((entreNos && tForte > .5 ? .4 : 0) - tensa) * (1 - Math.exp(-dt * (tForte > .35 ? 1.1 : .8))); if (tensa < .002) tensa = 0;
+    if (falou) calmas[atual] = lim(calmas[atual] + dt * RITMO[atual] * (grita ? .5 : d?.firme ? 1.35 : 1));      // um som contínuo e confortável ajuda um pouco mais, mas não é preciso
     if (atual === 5 && !quieto) calmas[5] = lim(calmas[5] + dt / 28);      // sem fazer nada, o dourado também chega
-    // na ida, cada fala solta um laço só, e só um pouco. Na volta, os mesmos nós se soltam por inteiro, um a um
-    if (atual === 1 && falou && (!falava || noPego >= 0 || vez < 0)) vez = noPego >= 0 ? noPego : proximo(lacos); falava = falou;
-    lacos.forEach((v, i) => { lacos[i] = atual === 1 && falou && i === vez ? Math.min(.34, v + dt * .13) : v; if (atual === 1 && falou && i === vez) M.tNo[i] = a; M.nos[i] = suave(0, .3, a - M.tNo[i] + .3) * (1 - suave(3.5, 5, a - M.tNo[i])); });
-    if (atual === 8 && falou) { const i = noPego >= 0 ? noPego : soltos.findIndex((v) => v < .98); if (i >= 0) soltos[i] = lim(soltos[i] + dt * .4); }
+    desatar(dt, falou, grita, d?.firme);
     const p = a - tPalma; pausa = suave(0, .22, p) * (1 - suave(2, 3.3, p));
     const pt = a - M.tTrecho; M.trechoF = suave(0, .5, pt) * (1 - suave(5, 7, pt)); M.avanco = suave(.2, 1.8, pt); M.rota += (calmas[6] - M.rota) * (1 - Math.exp(-dt * 1.4)); M.onda += ((falou && atual === 0 ? 1 : 0) - M.onda) * (1 - Math.exp(-dt * 2));
     const meta = [4, 5].includes(atual) ? calmas[atual] : atual === 1 ? Math.max(...lacos) : atual === 8 ? soltos.reduce((x, y) => x + y) / 4 : calmas[atual]; calmaVoz += (meta - calmaVoz) * (1 - Math.exp(-dt * 2.2)); if (Math.abs(meta - calmaVoz) < .002) calmaVoz = meta;
-    if (grita && a - altaDita > 6) { altaDita = a; dizer(reacao('alta')); }
-    else if (falou && !falaDita && (calmaVoz > .06 || noPego >= 0)) { falaDita = true; dizer(reacao('fala')); }
+    if (grita && tForte > .5 && a - altaDita > 6) { altaDita = a; dizer(reacao('alta')); }
+    else if (falou && !falaDita && (calmaVoz > .04 || noPego >= 0)) { falaDita = true; dizer(reacao('fala')); }
     if (fala && !entrou && !quieto && !folha.open && atual === 0 && calmas[0] > .3) { entrou = true; guia = { de: scrollY, ate: alturas[1], t: 0 }; }      // no começo, a primeira fala pode levar pra dentro. Qualquer rolagem, toque ou tecla devolve o controle
     if (guia) { guia.t += dt / 7; scrollTo(0, mix(guia.de, guia.ate, suave(0, 1, guia.t))); if (guia.t >= 1) guia = null; }
     if (atual === 8 && ouvido && !fraseDita && !notaFim && Math.abs(passo - 8) < .05) { fraseDita = true; dizer(T().frase2, 8); }
     if (atual === 8 && !nosDitos && !notaFim && Math.min(...soltos) > .97) { nosDitos = 1; dizer(T().soltos, 6); }
     if (notaFim && a > notaFim) { notaFim = 0; $('#nota').classList.remove('ver'); }
-    return guia || fala || grita || Math.abs(meta - calmaVoz) > .001 || alta > 0 || tensa > 0 || p < 5.8 || pt < 7.2 || M.nos.some((v) => v > 0) || Math.abs(calmas[6] - M.rota) > .004 || notaFim;
+    return guia || fala || grita || Math.abs(meta - calmaVoz) > .001 || alta > 0 || tensa > 0 || vel.some((v) => v) || vivo.some((v) => v) || p < 5.8 || pt < 7.2 || M.nos.some((v) => v > 0) || Math.abs(calmas[6] - M.rota) > .004 || notaFim;
   }
 
   /* ---------- desenho ---------- */
   function estado() {
     const i = Math.min(PARADAS.length - 2, Math.floor(passo)), rolada = suave(.05, .95, passo - 4), s = tempo % 10;
     const ar = quieto ? .5 : .5 - .5 * Math.cos(s / 10 * Math.PI * 2), desdePalma = agoraS() - tPalma;
-    return { u: quieto ? Math.round(passo) : passo, voz: vozes().map((v) => suave(0, 1, v)), z: mix(PARADAS[i], PARADAS[i + 1], suave(.05, .95, passo - i)), calma: Math.max(rolada, calmaVoz * .4), rolada, t: tempo, ar, semZoom: quieto, dedo: dedoXY, dedoF: quieto ? 0 : dedoF * FORCAS[mov], forca: FORCAS[mov], textos: T(), alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, f: { ...fases, ...M, tensa, vira: quieto ? 1 : Math.max(calmas[5], passo > 5.5 ? 1 : 0), rota: Math.max(M.rota, passou(6)), perna: .06 + .94 * (1 - Math.max(suave(0, .9, calmas[7]), passou(7))), peito: desdePalma < 4 ? suave(0, .3, desdePalma) * (1 - suave(1.2, 4, desdePalma)) : 0, nos: lacos, soltos: soltos.map((v) => suave(0, 1, Math.max(v, passou(8)))), marcas: { ...M, perguntas: soltos.map((v) => suave(.45, .9, v)) }, pausa, alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, ar } };
+    return { u: quieto ? Math.round(passo) : passo, voz: vozes().map((v) => suave(0, 1, v)), z: mix(PARADAS[i], PARADAS[i + 1], suave(.05, .95, passo - i)), calma: Math.max(rolada, calmaVoz * .4), rolada, t: tempo, ar, semZoom: quieto, dedo: dedoXY, dedoF: quieto ? 0 : dedoF * FORCAS[mov], forca: FORCAS[mov], textos: T(), alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, f: { ...fases, ...M, tensa, vira: quieto ? 1 : Math.max(calmas[5], passo > 5.5 ? 1 : 0), rota: Math.max(M.rota, passou(6)), perna: .06 + .94 * (1 - Math.max(suave(0, .9, calmas[7]), passou(7))), peito: desdePalma < 4 ? suave(0, .3, desdePalma) * (1 - suave(1.2, 4, desdePalma)) : 0, nos: lacos.map((v) => suave(0, 1, v)), vivo, soltos: soltos.map((v) => suave(0, 1, Math.max(v, passou(8)))), marcas: { ...M, perguntas: soltos.map((v) => suave(.45, .9, v)) }, pausa, alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, ar } };
   }
   function pintar() {
     if (!w) return; const e = estado();
