@@ -39,7 +39,7 @@ Es una sola pantalla. La voz necesita un toque para activarse, porque el navegad
 - **Movimiento:** en Ayuda se puede elegir quieto, suave o completo. El sitio respeta la preferencia del aparato por menos movimiento. Quieto, el contenido sigue completo y aparece un botón para activar el movimiento.
 - **Teclado y lector de pantalla:** todo funciona sin ratón, y los textos son texto de verdad, fuera de las imágenes.
 - **Lectura:** cada escena muestra solo una frase. Los textos están en círculos numerados, fijos en la ilustración: se abre el 1, se sigue al 2 y, en el último, se pasa a la escena siguiente. La cámara se queda quieta durante la lectura. En la escena de los nudos, el círculo 1 reúne las dudas de quien vive con ansiedad. "Explorar esta escena" muestra los mismos textos en una lista.
-- **Celular:** la escena ocupa toda la pantalla, en vertical o en horizontal.
+- **Celular:** la escena ocupa toda la pantalla, en vertical u horizontal. Cada gesto, o un toque en la flecha, lleva directo a la escena siguiente. La nitidez del 3D se ajusta sola a la potencia del aparato, y solo se calcula lo que se ve.
 - **Prácticas:** son invitaciones cortas, con una demostración silenciosa que solo empieza cuando la persona toca. Con el movimiento apagado, la imagen queda quieta.
 - **Sonido ambiente:** el sitio es silencioso. El código está listo para un archivo original o con licencia, en `SOM_AMBIENTE`, en `dados.js`. Sin archivo, el control no aparece.
 - **Aparato lento:** la página baja la nitidez y después algunos efectos, sin quitar el 3D.

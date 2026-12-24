@@ -67,9 +67,13 @@ const Mundo = (() => {
   const F_PO = `precision highp float; varying float vA,vK; varying vec3 vW; uniform vec3 uCorA,uCorB; uniform float uA,uNevoa; ${PORTAL} void main(){ if(uLado>-.5) portal(vW); vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; gl_FragColor=vec4(mix(uCorA,uCorB,step(.6,fract(vK*7.)))*pow(1.-r,2.5)*vA*uA*exp(-pow(length(vW-uO)*uNevoa,1.7)),1.); }`;
 
   // placas viradas pra câmera: clarões e bolhas de vidro
-  const V_TELA = `attribute vec2 p; varying vec2 vU; void main(){ vU=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
+  const V_TELA = `attribute vec2 p; varying vec2 vU; uniform vec2 uParte; void main(){ vU=(p*.5+.5)*(uParte.x>0.?uParte:vec2(1.)); gl_Position=vec4(p,0.,1.); }`;
   const F_BORRA = `precision highp float; varying vec2 vU; uniform sampler2D uTex; uniform vec2 uPasso; uniform float uCorte; void main(){ vec3 s=vec3(0.); for(int i=-5;i<=5;i++){ float f=float(i); vec3 c=texture2D(uTex,vU+uPasso*f).rgb; s+=max(c-uCorte,0.)*exp(-f*f*.1); } gl_FragColor=vec4(s*.183,1.); }`;
   const F_SOMA = `precision highp float; varying vec2 vU; uniform sampler2D uTex; uniform float uA; void main(){ gl_FragColor=vec4(texture2D(uTex,vU).rgb*uA,1.); }`;
+
+  // celular: a cena é desenhada fora da tela, no tamanho que o aparelho aguenta, e aqui vai pra tela já com o brilho, numa passada só
+  const V_FIM = `attribute vec2 p; varying vec2 vU,vB; uniform vec2 uParte; void main(){ vB=p*.5+.5; vU=vB*uParte; gl_Position=vec4(p,0.,1.); }`;
+  const F_FIM = `precision highp float; varying vec2 vU,vB; uniform sampler2D uTex,uImg2,uBase2; uniform vec2 uTeto; uniform float uA; void main(){ vec3 c=texture2D(uTex,min(vU,uTeto)).rgb; if(uA>0.) c+=(texture2D(uImg2,vB).rgb+texture2D(uBase2,vB).rgb)*uA; gl_FragColor=vec4(c,1.); }`;
 
   /* ---------- formas ---------- */
   function fios(lista) {
@@ -220,24 +224,26 @@ const Mundo = (() => {
     for (let b = 0; b < n; b++) { const a0 = s() * TAU, tw = (s() - .4) * 3, r0 = 2.9 + s() * 5.5, i0 = Math.floor(s() * 78), m = 58 + Math.floor(s() * 14), f = s(), q = s() < .42; for (let i = 0; i < 6; i++) { const o = i / 6 * TAU, e = i ? .12 + s() * .45 : 0, tr = (s() - .5) * 9; l.push({ a: passeio(46, (t) => { const k = i0 + t * (m - 1), j = Math.min(148, Math.floor(k)), p = mixV(P[j], P[j + 1], k - j), a = a0 + tw * t, r = r0 + Math.sin(t * 6 + f * 9) * .8 + 3 * (2 * t - 1) ** 6, g = o + tr * t; return [p[0] + Math.cos(a) * r + Math.cos(g) * e, p[1] + Math.sin(a) * r + Math.sin(g) * e, p[2] + Math.sin(g * 1.4) * e]; }), w: i ? .02 + s() * .035 : .16 + s() * .2, f: s(), c: q ? .7 + s() * .3 : s() * .3, g: i ? 0 : 1 }); } }
     return l;
   }
-  function criar(canvas, gl0) {
-    const gl = gl0 || canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl || !gl.getExtension('OES_element_index_uint')) return null;
-    const programa = (v, f) => {
-      const p = gl.createProgram();
-      for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
-      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  function criar(canvas, gl0, { celular = false } = {}) {
+    const gl = gl0 || canvas.getContext('webgl', { antialias: false, alpha: false, depth: !celular, powerPreference: 'high-performance' }); if (!gl || !gl.getExtension('OES_element_index_uint')) return null;
+    /* primeiro manda compilar tudo, depois confere: a placa de vídeo trabalha em paralelo e a abertura não trava */
+    const pedir = (v, f) => { const p = gl.createProgram(), o = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, c]) => { const x = gl.createShader(t); gl.shaderSource(x, c); gl.compileShader(x); gl.attachShader(p, x); return x; }); gl.linkProgram(p); return { p, o }; };
+    const conferir = ({ p, o }) => {
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(o.map((x) => gl.getShaderInfoLog(x)).join(' ') + gl.getProgramInfoLog(p));
       const u = {}, at = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name, type } = gl.getActiveUniform(p, i); u[name] = [gl.getUniformLocation(p, name), type]; }
       for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i++) { const { name } = gl.getActiveAttrib(p, i); at[name] = gl.getAttribLocation(p, name); }
       return { p, u, at };
     };
-    const P = { fundo: programa(V_FUNDO, F_FUNDO), foto: programa(V_FOTO, F_FOTO), anel: programa(V_ANEL, F_FOTO), figura: programa(V_FIG, F_CORTE), anda: programa(V_ANDA, F_CORTE), tubo: programa(V_TUBO, F_TUBO), fio: programa(V_FIO, F_FIO), po: programa(V_PO, F_PO), borra: programa(V_TELA, F_BORRA), soma: programa(V_TELA, F_SOMA) };
+    const foto = (m) => F_FOTO.replace('uniform float uModo,', `\n#define uModo ${m}.\nuniform float `);      // um programa por tipo de camada: cada pixel só faz a conta que é dele
+    const P = Object.fromEntries(Object.entries({ fundo: [V_FUNDO, F_FUNDO], foto0: [V_FOTO, foto(0)], foto1: [V_FOTO, foto(1)], foto2: [V_FOTO, foto(2)], foto4: [V_FOTO, foto(4)], foto5: [V_FOTO, foto(5)], anel: [V_ANEL, foto(6)], figura: [V_FIG, F_CORTE], anda: [V_ANDA, F_CORTE], tubo: [V_TUBO, F_TUBO], fio: [V_FIO, F_FIO], po: [V_PO, F_PO], borra: [V_TELA, F_BORRA], soma: [V_TELA, F_SOMA], ...(celular ? { fim: [V_FIM, F_FIM] } : {}) }).map(([n, [v, f]]) => [n, pedir(v, f)]).map(([n, q]) => [n, conferir(q)]));
+    P.foto = { modos: true };
     const buf = (t, d) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
     const pacote = (d, atr, idx) => ({ v: buf(gl.ARRAY_BUFFER, d), i: idx && buf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx ? idx.length : 0, atr, passo: atr.reduce((s, a) => s + a[1], 0) * 4 });
     const linha = (l) => { const { d, idx } = fios(l); return pacote(d, [['a', 3], ['a2', 3], ['b', 3], ['b2', 3], ['k', 4], ['k2', 2]], idx); };
     const poeira = (l) => ({ ...pacote(new Float32Array(l.flat(2)), [['p', 3], ['k', 2]]), pts: l.length });
     function tubo(eixo_, comeco, fim, raio_) {                       // eixo_(d): ponto do caminho a uma distância d
       const d = [], idx = [], N = 72, H = Math.ceil((fim - comeco) * 4); for (let j = 0; j <= H; j++) { const L = (fim - comeco) * j / H, c = eixo_(comeco + L), q = raio_(L, fim - comeco); for (let i = 0; i <= N; i++) { const a = i / N * TAU, w = q * (1 + .07 * Math.sin(a * 3 + L * .7) + .05 * Math.sin(a * 5 - L * .9)); d.push(c[0] + Math.cos(a) * w, c[1] + Math.sin(a) * w, c[2], i / N, L, 0); if (i && j) { const p = j * (N + 1) + i, M_ = N + 1; idx.push(p - M_ - 1, p - 1, p - M_, p - M_, p - 1, p); } } }
-      return { ...pacote(new Float32Array(d), [['p', 3], ['k', 3]], new Uint32Array(idx)), fim: fim - comeco };
+      return { ...pacote(new Float32Array(d), [['p', 3], ['k', 3]], new Uint32Array(idx)), fim: fim - comeco, eixo: (L) => eixo_(comeco + L), raio: (L) => raio_(L, fim - comeco) };
     }
     const TELA = pacote(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), [['p', 2]], new Uint32Array([0, 1, 2, 1, 3, 2]));
 
@@ -253,7 +259,7 @@ const Mundo = (() => {
     const UNID = { uBase: 1, uImg2: 2, uBase2: 3, uMasc: 4, uRel: 5, uRel2: 6 }, vazia = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, vazia); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     let S = null; const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
     function poe(pg, pk, u = {}) {
-      gl.useProgram(pg.p); for (const n in pg.u) { const [l, t] = pg.u[n], v = u[n] ?? S[n] ?? 0; if (t === gl.FLOAT) gl.uniform1f(l, v); else if (t === gl.FLOAT_VEC2) gl.uniform2fv(l, v); else if (t === gl.FLOAT_VEC3) gl.uniform3fv(l, v || [0, 0, 0]); else if (t === gl.FLOAT_VEC4) gl.uniform4fv(l, v); else if (t === gl.FLOAT_MAT3) gl.uniformMatrix3fv(l, false, v || I3); else { const i = UNID[n] || 0; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, v || vazia); gl.uniform1i(l, i); } }
+      if (pg.modos) pg = P['foto' + u.uModo]; gl.useProgram(pg.p); for (const n in pg.u) { const [l, t] = pg.u[n], v = u[n] ?? S[n] ?? 0; if (t === gl.FLOAT) gl.uniform1f(l, v); else if (t === gl.FLOAT_VEC2) gl.uniform2fv(l, v || [0, 0]); else if (t === gl.FLOAT_VEC3) gl.uniform3fv(l, v || [0, 0, 0]); else if (t === gl.FLOAT_VEC4) gl.uniform4fv(l, v); else if (t === gl.FLOAT_MAT3) gl.uniformMatrix3fv(l, false, v || I3); else { const i = UNID[n] || 0; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, v || vazia); gl.uniform1i(l, i); } }
       gl.activeTexture(gl.TEXTURE0);
       gl.bindBuffer(gl.ARRAY_BUFFER, pk.v); let o = 0, usados = 0; for (const [n, q] of pk.atr) { const l = pg.at[n]; if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, q, gl.FLOAT, false, pk.passo, o); usados |= 1 << l; } o += q * 4; }
       for (let i = 0; i < 8; i++) if (!(usados & 1 << i)) gl.disableVertexAttribArray(i);
@@ -265,7 +271,7 @@ const Mundo = (() => {
     /* imagens: tex[nome] com cada arquivo de CAMADAS; malhas com a profundidade de cada camada */
     const tex = {}, C = {}; let prontas = false;
     function poeTextura(nome, sobe) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); sobe(gl); tex[nome] = t; }
-    function manto(fund, x0 = -.5, x1 = 1.5, y0 = -1, y1 = 2, nx = 130, ny = 130) {              // malha em coordenadas da imagem, com a distância até a câmera dela
+    function manto(fund, x0 = -.5, x1 = 1.5, y0 = -1, y1 = 2, nx = celular ? 80 : 130, ny = celular ? 80 : 130) {              // malha em coordenadas da imagem, com a distância até a câmera dela
       const d = [], idx = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = mix(x0, x1, i / nx), v = mix(y0, y1, j / ny); d.push(u, 1 - v, fund(u, v)); if (i && j) { const q = j * (nx + 1) + i, L = nx + 1; idx.push(q - L - 1, q - 1, q - L, q - L, q - 1, q); } } return pacote(new Float32Array(d), [['k', 3]], new Uint32Array(idx));
     }
     const LOTES = [['3A-fundo', '3A-base', '3A-corpo', '3A-perna', '3A-rastro', '3B-corpo'], ['4A-fundo', '4A-base', '4A-pista', '4A-pessoa', '4B-pista', '4B-pessoa'], ['5A-fundo', '5A-base', '5A-nucleo', '5B-fundo', '5B-base', '5B-nucleo'], ['4B-fundo', '4B-base', '3B-fundo', '3B-base']];
@@ -281,7 +287,7 @@ const Mundo = (() => {
       C.c3 = tres.map((e) => cenaF(fund3, e, .84)); C.c4 = [1, .78, .88, .94].map((e) => manto(() => 30 * e, -.5, 1.5, -1.6, 2.6, 2, 2)); C.c5 = tres.map((e) => cenaF(fund5, e, .78)); C.nucleo = figura(alto('5', 10, .8), null, .4, .6, .2, .76, 40, 60);
       const D = dobra(POSTURA); C.corpo = figura(alto('3A', 9.4, .55), (u, v) => { const [x, y] = D(u * 1672, v * 941); return [x / 1672, y / 941]; }, .25, .7, 0, .96, 130, 130, alto('3B', 9.4, .55));
       C.perna = figura(alto('3P', 9.4, .55), (u, v) => { const x = u * 1672, y = v * 941, s = mix(1, lim((x - 455) / 95), suave(770, 850, y)); return [u - .0025 * s, v - .027 * s]; }, .24, .42, .5, .95, 24, 50); C.rastro = figura(() => 9.04, null, .26, .4, .5, .75, 2, 2);
-      C.pista = figura(fund4, null, 0, 1, 0, 1, 250, 180); C.aberta = figura(fund6, null, 0, 1, 0, 1, 250, 180);
+      C.pista = figura(fund4, null, 0, 1, 0, 1, ...(celular ? [140, 100] : [250, 180])); C.aberta = figura(fund6, null, 0, 1, 0, 1, ...(celular ? [140, 100] : [250, 180]));
       prontas = true;
     }
     function figura(fund, alvo, x0, x1, y0, y1, nx, ny, fund2 = fund) {      // recorte: onde está na imagem A e onde vai parar na B
@@ -306,19 +312,19 @@ const Mundo = (() => {
 
     /* a viagem com as imagens. u: 0 a 9, na ordem 1A 2A 3A 4A 5A 5B 4B 3B 2B 1B. A volta é o mesmo caminho de trás pra frente.
        voz: a calma que a pessoa trouxe, de 0 a 1 */
-    function viajar(w, h, { u = 0, voz = 0, t = 0, olhar = [0, 0], dedo = [.5, .5], dedoF = 0, forca = 1, leve = false, f = {} }) {
+    function viajar(w, h, { u = 0, voz = 0, t = 0, olhar = [0, 0], dedo = [.5, .5], dedoF = 0, forca = 1, leve = false, escala = 1, f = {} }) {
       f = { fluxo: t, giro: t * .4, pulso: t * 2.6, vira: 1, rota: 0, trecho: 0, trechoF: 0, avanco: 1, perna: 0, peito: 0, onda: 0, tensa: 0, soltos: null, nos: null, alta: 0, desdePalma: 99, pausa: 0, ar: .5, ...f }; if (u > 3.6 && u < 5.4) f.alta = 0;      // no alarme, a luz não segue o volume
-      const s = u < 4 ? u : u < 5 ? 4 : 9 - u, volta = u >= 4.5 ? 1 : 0, virada = suave(4.1, 4.92, u) * Math.max(.2, f.vira, suave(5.03, 5.35, u)), L = volta ? 'B' : 'A', K = camera(s, TRECHO), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, largo = Cena.ehLargo(w, h), baixo = largo && h <= 560;
+      const s = u < 4 ? u : u < 5 ? 4 : 9 - u, volta = u >= 4.5 ? 1 : 0, virada = suave(4.1, 4.92, u) * Math.max(.2, f.vira, suave(5.03, 5.35, u)), L = volta ? 'B' : 'A', K = camera(s, TRECHO), W0 = gl.drawingBufferWidth, H0 = gl.drawingBufferHeight, W = celular ? Math.max(2, Math.round(W0 * escala)) : W0, H = celular ? Math.max(2, Math.round(H0 * escala)) : H0, quadroC = celular ? palco(W0, H0) : null, saida = quadroC ? quadroC.f : null, largo = Cena.ehLargo(w, h), baixo = largo && h <= 560;
       const longe = (k) => tam(soma(K.p, FOTOS[k].p, -1)), k0 = Math.round(s) + 1, rep = 1 - suave(.05, 4.2, longe(k0)), viaja = 1 - rep, Fo = FOTOS[k0], vozes = Array.isArray(voz) ? voz : [voz, voz, voz, voz, voz], v = volta ? 0 : vozes[k0 - 1] * rep, B2 = Math.max(virada, v), vz = (k) => (k === k0 ? v : 0);
       // enquadramento: parada, a imagem ocupa a tela; viajando, a lente abre
-      const qd = (Q) => { if (baixo) return [Q === FOTOS[1] ? .68 : .5 + (.5 - Q.celular[1]) * .9, .5, 1.04 * Math.max(h, w / ASP) * Q.g]; if (largo && Q.lugar) return [Q.lugar[0], .5, Q.lugar[1] * Math.max(h, w / ASP) * Q.g]; if (largo) { const cabeca = Q === FOTOS[1], alt = (cabeca ? 1.02 : 1.12) * Math.max(h, w / ASP); return [cabeca ? .595 : .56, .5, alt * Q.g]; } const [vis, xc, yc = .44] = Q.celular, alt = w / vis / ASP; return [.5 + (.5 - xc) / vis, Q === FOTOS[1] ? (h < 740 ? .35 : .4) : yc, alt * Q.g]; }, [qx, qy, qF] = qd(Fo);
+      const qd = (Q) => { if (baixo) return [Q === FOTOS[1] ? .68 : .5 + (.5 - Q.celular[1]) * .9, .5, 1.04 * Math.max(h, w / ASP) * Q.g]; if (largo && Q.lugar) return [Q.lugar[0], .5, Q.lugar[1] * Math.max(h, w / ASP) * Q.g]; if (largo) { const cabeca = Q === FOTOS[1], alt = (cabeca ? 1.02 : 1.12) * Math.max(h, w / ASP); return [cabeca ? .595 : .56, .5, alt * Q.g]; } const [vis, xc, yc = .44] = Q.celular, alt = w / vis / ASP; return [.5 + (.5 - xc) / vis, Q === FOTOS[1] ? (volta ? (h < 740 ? .35 : .4) : .45) : yc, alt * Q.g]; }, [qx, qy, qF] = qd(Fo);
       const cx = mix(largo ? .55 : .5, qx, rep), entra = largo ? 0 : suave(.3, .62, s) * (1 - suave(1.05, 1.5, s)),       // no celular em pé, a chegada aos pensamentos enche a tela e desce pro meio dela
         cy = mix(largo ? .5 : .4 + .13 * entra, qy, rep), F = Math.exp(mix(Math.log(K.foco * (1 + .45 * entra) * Math.min(Math.max(h, w / ASP), largo ? h * 2 : w * 1.5)), Math.log(qF), rep));
       const perto = s > 1 ? 1 : lim(Math.abs(K.p[2]) / 6, .06, 1), foco3 = mix(13, { 1: 7, 2: 17, 3: 9.5, 4: 11, 5: 10.5 }[k0], rep), alc = foco3 / 9.5 * perto * (k0 === 3 ? mix(1, .3, rep) : 1) * (s > 1 ? mix(.1, 1, Math.max(1 - suave(0, .22, s % 1), suave(.8, .98, s % 1))) : 1), amp = [(olhar[0] * 1.1 + Math.sin(t * .33) * .55 * forca) * alc, (-olhar[1] * .75 + Math.sin(t * .26 + 1) * .24 * forca) * alc];   // a câmera gira em volta do que está no centro
       const giro = K.giro + Math.atan(amp[0] / foco3) * .94, incl = K.incl - Math.atan(amp[1] / foco3) * .94, cg = Math.cos(giro), sg = Math.sin(giro), ci = Math.cos(incl), si = Math.sin(incl), frente = [-sg * ci, si, -cg * ci], dir = [cg, 0, -sg], cima = cruz(dir, frente), O = soma(soma(K.p, dir, amp[0]), cima, amp[1]), dentro = O[2] < 0;
       const quente = mixV(mixV(CORAL, [1, .62, .4], virada), SOL, Math.max(virada, v * .2)), onda = f.desdePalma < 6 ? Math.exp(-f.desdePalma * .8) * suave(0, .2, f.desdePalma) * forca : 0;
       S = { uV: [dir[0], cima[0], -frente[0], dir[1], cima[1], -frente[1], dir[2], cima[2], -frente[2]], uO: O, uLente: [2 * F / w, 2 * F / h, 2 * cx - 1, 1 - 2 * cy], uT: t, uC: virada, uG: I3, uP: [0, 0, 0], uAspecto: w / h, uDedo: [dedo[0] * 2 - 1, 1 - dedo[1] * 2], uDedoF: dedoF, uVida: forca, uPixel: F * H / h, uTela: [W, H], uOnda: f.desdePalma * 9, uOndaF: onda, uOndaP: dentro ? soma(O, frente, 3) : [0, 0, 0], uAlta: f.alta * forca, uFluxo: f.fluxo, uNevoa: .03, uLado: 0, uChave: 1, uBorda: largo ? .26 : 1.1, uFarol: un(soma([0, 0, -39], O, -1)), uFarolCor: quente, uBoca: [0, 0, 0, 0], uBocaN: [0, 0, -1] };
-      const nev = nevoa(W, H); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindFramebuffer(gl.FRAMEBUFFER, nev.f); gl.viewport(0, 0, nev.w, nev.h); poe(P.fundo, TELA); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const nev = nevoa(W0, H0); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindFramebuffer(gl.FRAMEBUFFER, nev.f); gl.viewport(0, 0, nev.w, nev.h); poe(P.fundo, TELA); gl.bindFramebuffer(gl.FRAMEBUFFER, saida);
       gl.viewport(0, 0, W, H); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); poe(P.soma, TELA, { uTex: nev.t, uA: 1 });
       const pena = 1.5, penaY = largo ? 1.5 : 2.9, proj_ = (Q) => ({ uPP: Q.p, uProj: [ASP / Q.g, 1 / Q.g], uGiroP: 0, uFoco: [Q.foco[0], 1 - Q.foco[1]] });
       const anda = { uPulsa: (Math.sin(f.pulso) * .5 + .5) * .16 * forca * (1 - v * .55) + f.alta * .4 + virada * (f.ar - .5) * .12, uOndaR: f.desdePalma * .75, uOndaF: onda, uEmpurra: 1, uVoz: 0, uGiraF: 0, uRoda: 0, uExpande: 0, uOndula: 1, uCorre: .035 * forca, uRaio: .5, uMostra: 1, uNear: .01, uPena: 1.5, uPenaY: 1.5, uAneis: virada };
@@ -333,6 +339,13 @@ const Mundo = (() => {
       const caminha = (q, a, fund) => { if (!tex['4B-pessoa']) return; const n = f.trilha || 0, p = n % 1, [x, y] = TRILHA_(p * .97); pessoa(q, '4B-pessoa', x, y + 5 - Math.abs(Math.sin(p * 70)) * 2, a * (1 - suave(.78, .98, p)) * (n > 1 ? suave(0, .05, p) : 1), 0, fund(x / 1672, y / 941), p * 70); };
 
       const nos = (a, solto = a) => M.nos.forEach((m, i) => { const q = volta ? (f.soltos ? f.soltos[i] : 1) : f.nos ? f.nos[i] : 0, luz = f.vivo ? f.vivo[i] : 0; fio(m, { ...cores, uCorB: mixV([1, .4, .26], [1, .5, .2], virada), uNo: 1, uTensa: f.tensa * forca, uMorf: q, uCentro: m.c, uMexe: .07 * forca, uNevoa: .03, uGrosso: (largo ? 1 : 1.3) + luz * .15, uA: mix(a * (largo ? 1 : 1.05), solto, q) * (1 + luz * (volta ? .3 : .55)), uLado: S.uLado }); });
+      /* o que só se vê por um buraco (a abertura da cabeça, a boca do túnel, o fim dele) só é calculado dentro do retângulo desse buraco */
+      const TUDO = [0, 0, W, H], folga = (dedoF > .01 || f.alta > .01 ? .05 : .004) * Math.max(W, H) + 2;
+      const janela = (c, rx, ry = rx, n) => { const a = n ? un(cruz(n, Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0])) : [1, 0, 0], b = n ? cruz(a, n) : [0, 1, 0]; let q = [1e9, 1e9, -1e9, -1e9]; for (let i = 0; i < 20; i++) { const g = i / 20 * TAU, e = soma(soma(soma(c, a, Math.cos(g) * rx * 1.02), b, Math.sin(g) * ry * 1.02), O, -1), z = ponto(e, frente); if (z < .06) return TUDO; const x = (cx * w + ponto(e, dir) * F / z) * W / w, y = H - (cy * h - ponto(e, cima) * F / z) * H / h; q = [Math.min(q[0], x), Math.min(q[1], y), Math.max(q[2], x), Math.max(q[3], y)]; }
+        const x = lim(Math.floor(q[0] - folga), 0, W), y = lim(Math.floor(q[1] - folga), 0, H); return [x, y, lim(Math.ceil(q[2] + folga), 0, W) - x, lim(Math.ceil(q[3] + folga), 0, H) - y]; };
+      const so = (r, faz) => { if (aquecendo || r === TUDO) return faz(); if (r[2] < 1 || r[3] < 1) return; gl.enable(gl.SCISSOR_TEST); gl.scissor(...r); faz(); gl.disable(gl.SCISSOR_TEST); };
+      const fimDoTubo = (k) => { const T_ = M['tubo' + k]; if (!tex['2A'] || !tex['2Ab']) return TUDO; const l = T_.fim - 1.9, c = T_.eixo(l); return O[2] - c[2] < .3 ? TUDO : janela(c, T_.raio(l) * 1.14); };      // dali pra trás a parede do túnel é opaca
+      const abertura = dentro ? TUDO : janela([0, 0, 0], R * 1.03, R * 1.03);
       const CENAS = {
         5(parte) {                                              // alarme: na virada, o dourado nasce no núcleo e se espalha
           if (parte === 1 || !tex['5A-fundo']) return; const q = cena_(5), mt = tex['5B-base'] ? virada : 0; camadas(C.c5, '5A-fundo', '5A-base', { ...q, uCorre: 0, uOndula: .4, uExpande: .16 * forca, uMistura: mt, uImg2: tex['5B-fundo'], uBase2: tex['5B-base'] });
@@ -363,36 +376,44 @@ const Mundo = (() => {
       if (prontas && !dentro && tex[n1 + 'f']) {
         camadaF(P.foto, C.fundo1, { ...q1, uLado: 1, uModo: 4, uAnsia: ansia, uImg: tex[n1 + 'f'], uVoz: 0, uPulsa: 0, uEmpurra: .5, uPena: pena, uPenaY: penaY });
         const vao = .4 * suave(3.9, 1.1, K.p[2]), aro = { uIris: vao, uBeira: quente.map((c) => c * .4 * suave(0, .05, vao)), uFio: 60, uNear: .2 };                // chegando perto, o desenho de dentro se abre e mostra o túnel
-        if (vao > 0) { CENAS[2](); forro(1, 1 - suave(.03, .2, vao)); } if (volta) camadaF(P.foto, C.lago, { ...q1, uModo: 4, uLabio: labio, uImg: tex['1B'], uJanela: 1, uVoz: 0, uEmpurra: .25, uOndaF: 0, ...aro, uRasoD: 7.2, uRaso: .95 * (1 - rep) });
-        else C.jan.slice(0, 3).forEach((m, i) => camadaF(P.foto, m, { ...q1, uModo: i, uImg: tex['1A'], uBase: tex['1Ab'], uLabio: labio, uJanela: 1, uRaio: .3, uCorre: 0, uPulsa: q1.uPulsa + ansia * .5, uRoda: leve ? 0 : 2.5 * forca * (1 - v * .75) * (1 - f.pausa * .8), uGiraF: leve ? Math.sin(t * .35) * .22 * forca : 0, ...aro, uEmpurra: .7 }));
+        if (vao > 0) so(abertura, () => { CENAS[2](); forro(1, 1 - suave(.03, .2, vao)); }); so(abertura, () => { if (volta) camadaF(P.foto, C.lago, { ...q1, uModo: 4, uLabio: labio, uImg: tex['1B'], uJanela: 1, uVoz: 0, uEmpurra: .25, uOndaF: 0, ...aro, uRasoD: 7.2, uRaso: .95 * (1 - rep) });
+        else C.jan.slice(0, 3).forEach((m, i) => camadaF(P.foto, m, { ...q1, uModo: i, uImg: tex['1A'], uBase: tex['1Ab'], uLabio: labio, uJanela: 1, uRaio: .3, uCorre: 0, uPulsa: q1.uPulsa + ansia * .5, uRoda: leve ? 0 : 2.5 * forca * (1 - v * .75) * (1 - f.pausa * .8), uGiraF: leve ? Math.sin(t * .35) * .22 * forca : 0, ...aro, uEmpurra: .7 })); });
       }
       if (prontas) {                                       // da mais longe pra mais perto; no máximo duas de cada vez
         const e = Math.floor(s), A = e + 1, B = A + 1; if (s > 1.02) rota();
-        if (A >= 2) { const m = boca(A), abre_ = BOCA[A] && s - e > .02; if (m.passou < 0) CENAS[A](0); if (abre_) { S.uBoca = [...m.c, m.r]; S.uBocaN = m.n; CENAS[B](); forro(A, m.passou < 0 ? 1 - suave(.35, .95, m.ab) : 0); S.uBoca = [0, 0, 0, 0]; } if (m.passou < (BOCA[A] ? -m.r * .62 : 0)) CENAS[A](1); }
-        else if (dentro) { CENAS[2](); forro(1); }
+        if (A >= 2) { const m = boca(A), abre_ = BOCA[A] && s - e > .02; if (m.passou < 0) CENAS[A](0); if (abre_) { S.uBoca = [...m.c, m.r]; S.uBocaN = m.n; so(m.passou < -.05 ? janela(m.c, m.r * 1.01, m.r * 1.01, m.n) : m.passou > .3 ? fimDoTubo(A) : TUDO, () => CENAS[B]()); so(m.passou < -.05 ? janela(m.c, m.r * 1.01, m.r * 1.01, m.n) : TUDO, () => forro(A, m.passou < 0 ? 1 - suave(.35, .95, m.ab) : 0)); S.uBoca = [0, 0, 0, 0]; } if (m.passou < (BOCA[A] ? -m.r * .62 : 0)) CENAS[A](1); }
+        else if (dentro) { so(O[2] < -.4 ? fimDoTubo(1) : TUDO, () => CENAS[2]()); forro(1); }
         const lg = s < 1 ? suave(.6, 4.5, longe(2)) * (dentro ? 1 : 1 - suave(.3, 3.4, K.p[2])) : 0, po = { uCorA: [.55, .85, .9], uCorB: [1, .66, .45], uNevoa: .036 };
-        if (lg > .01) { fio(M.tunel, { ...cores, uMexe: .11 * forca, uA: mix(.16, .06, virada) * lg, uNevoa: .036 }); claro(P.po, M.poDentro, { ...po, uA: lg }); }
+        if (lg > .01) so(abertura, () => { fio(M.tunel, { ...cores, uMexe: .11 * forca, uA: mix(.16, .06, virada) * lg, uNevoa: .036 }); claro(P.po, M.poDentro, { ...po, uA: lg }); });
         if (s > 1) { claro(P.po, M.poRota, { ...po, uCorB: mixV([1, .55, .38], SOL, virada), uA: .9, uNevoa: .05 }); }
         if (s < .5 && !dentro) claro(P.po, M.poCabeca, { ...po, uLado: 1, uCorB: mixV([1, .55, .38], SOL, virada), uA: .8 * rep, uNevoa: .02 }); if (s > .75) claro(P.po, M.poPerto, { ...po, uCorB: mixV([1, .55, .38], SOL, virada), uA: .8 * suave(.75, 1, s), uNevoa: .02 });
       }
       if (prontas && !dentro && tex[n1 + 'm']) camadaF(P.foto, C.cabeca, { ...q1, uLado: 2, uModo: 5, uAnsia: ansia, uImg: tex[n1], uMasc: tex[n1 + 'm'], uBase: tex['1-rel'], uLuzF: .75, uDedo: luzP, uDedoF: 0, uVoz: 0, uPulsa: 0, uEmpurra: 0, uPena: 2, uPenaY: largo ? 2 : .72, uOndaF: onda * .5, uNear: .5, uMistura: 1 - suave(.6, .97, rep) });
-      if (viaja > .02 && !leve) brilhar(W, H, viaja * mix(.28, .16, virada), mix(.36, .66, virada));
+      const comBrilho = viaja > .02 && !leve; if (celular) finalizar(W0, H0, W, H, quadroC, comBrilho ? viaja * mix(.28, .16, virada) : 0, mix(.36, .66, virada));
+      else if (comBrilho) brilhar(W, H, viaja * mix(.28, .16, virada), mix(.36, .66, virada));
       const na = (p) => { const e = soma(p, O, -1), z = ponto(e, frente); return z < .3 ? null : [cx * w + ponto(e, dir) * F / z, cy * h - ponto(e, cima) * F / z, z]; };
       const naFoto = (k, x, y, d) => { const Q = FOTOS[k]; return na(soma(Q.p, [(x - .5) * ASP / Q.g * d, (.5 - y) / Q.g * d, -d])); };
       return { na, naFoto, k: k0, u, volta, rep, solta: k0 === 3 ? suave(.5, 1, v) : 0, sai: k0 === 4 ? suave(.55, .85, v) : 0, nos: k0 === 2 ? M.nos.map((m) => { const p = na(m.c); return p && [p[0], p[1], m.r * F / p[2]]; }) : null, viaja, cx, cy, F, fundo: mixV([5, 20, 28], [30, 78, 80], virada), pausa: f.pausa, voz: v, marcas: f.marcas, t: forca ? t : 0 };
     }
 
     function quadroLivre(w, h, fb) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b); let f = null; if (fb) { f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } return { t, f, w, h }; }
+    let palcoT = null; function palco(W, H) { if (palcoT && palcoT.w === W && palcoT.h === H) return palcoT; if (palcoT) { gl.deleteTexture(palcoT.t); gl.deleteFramebuffer(palcoT.f); } return palcoT = quadroLivre(W, H, 1); }
+    function finalizar(W0, H0, W, H, cena, forca, corte) {
+      gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); const parte = [W / W0, H / H0]; let a2, b2;
+      if (forca) { const [, a, a_, b, b_] = telas(W0, H0).t; a2 = a_; b2 = b_; const passa = (de, para, px, py, corte = 0, uParte = [1, 1]) => { gl.bindFramebuffer(gl.FRAMEBUFFER, para.f); gl.viewport(0, 0, para.w, para.h); poe(P.borra, TELA, { uTex: de.t, uPasso: [px * uParte[0], py * uParte[1]], uCorte: corte, uParte }); };
+        passa(cena, a, 1.2 / a.w, 0, corte, parte); passa(a, a2, 0, 1.2 / a.h); passa(a2, b, 1.3 / b.w, 0); passa(b, b2, 0, 1.3 / b.h); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W0, H0); poe(P.fim, TELA, { uTex: cena.t, uImg2: a2?.t, uBase2: b2?.t, uA: forca * .5, uParte: parte, uTeto: [(W - .5) / W0, (H - .5) / H0] });
+    }
     let nev = null; function nevoa(W, H) { const w = Math.max(1, W >> 2), h = Math.max(1, H >> 2); if (nev && nev.w === w && nev.h === h) return nev; if (nev) { gl.deleteTexture(nev.t); gl.deleteFramebuffer(nev.f); } return nev = quadroLivre(w, h, 1); }
     /* prepara tudo antes da viagem: desenha cada parada num ponto só, pra placa de vídeo não engasgar no caminho */
-    function aquecer(w, h, u) { rota(); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); viajar(w, h, { u, voz: u % 1 ? 1 : 0 }); gl.disable(gl.SCISSOR_TEST); }
+    let aquecendo = false; function aquecer(w, h, u) { rota(); aquecendo = true; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); viajar(w, h, { u, voz: u % 1 ? 1 : 0 }); gl.disable(gl.SCISSOR_TEST); aquecendo = false; }
 
     /* texturas do brilho, do tamanho certo pra tela de agora */
     let brilho = null;
     function telas(W, H) {
       if (brilho && brilho.W === W && brilho.H === H) return brilho; if (brilho) { for (const t of brilho.t) gl.deleteTexture(t.t); for (const t of brilho.t) if (t.f) gl.deleteFramebuffer(t.f); }
       const nova = quadroLivre;
-      const a = [W >> 2, H >> 2], b = [W >> 4, H >> 4].map((v) => Math.max(1, v)); brilho = { W, H, t: [nova(W, H), nova(...a, 1), nova(...a, 1), nova(...b, 1), nova(...b, 1)] }; return brilho;
+      const a = [W >> 2, H >> 2], b = [W >> 4, H >> 4].map((v) => Math.max(1, v)); brilho = { W, H, t: [celular ? { t: null } : nova(W, H), nova(...a, 1), nova(...a, 1), nova(...b, 1), nova(...b, 1)] }; return brilho;
     }
     function brilhar(W, H, forca, corte0 = .3) {
       const [cena, a, a2, b, b2] = telas(W, H).t; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cena.t); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, W, H);

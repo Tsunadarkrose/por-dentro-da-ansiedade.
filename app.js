@@ -9,16 +9,17 @@
   const canvas = $('#cena'), g = canvas.getContext('2d'), canvas3 = $('#cena3d'), canvasM = $('#mundo'), painel = $('#painel'), folha = $('#folha');
   const nav = (navigator.language || 'pt-BR').split('-');
 
+  const pequeno = Math.min(screen.width || 9999, screen.height || 9999) < 600, celular = pequeno || matchMedia('(pointer: coarse)').matches;      // celular; celular ou tablet
   let mu = null, c3 = null, nitidez = 1, leve = false, conta = 0, soma0 = 0, taxa = 0, carregou = false, ajuste = null, teto30 = .024, aquece = [], info = null;
   const veu = el('div', { id: 'veu' }); canvas.before(veu);
-  if (!/[?&]imagens/.test(location.search)) try { mu = Mundo.criar(canvasM); } catch (e) { console.warn('Mundo 3D indisponível', e); }
+  if (!/[?&]imagens/.test(location.search)) try { mu = Mundo.criar(canvasM, null, { celular }); } catch (e) { console.warn('Mundo 3D indisponível', e); }
   canvasM.hidden = !mu; canvas3.hidden = true;
   let lingua = TEXTOS[guarda.ler('lingua')] ? guarda.ler('lingua') : TEXTOS[nav[0]] ? nav[0] : 'pt';
   let pais = PAISES[guarda.ler('pais')] ? guarda.ler('pais') : PAISES[(nav[1] || '').toUpperCase()] ? nav[1].toUpperCase() : 'XX';      // sem região no navegador, a pessoa escolhe: língua não é país
   const FORCAS = [0, .45, 1];                            // movimento: parado, suave, completo
   let mov = guarda.ler('ritmo') in FORCAS ? +guarda.ler('ritmo') : matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2, quieto = !mov, movAntes = mov || 2;
   let w = 0, h = 0, passo = 0, alvo = 0, tempo = 3, ultimo = 0, atual = -1, rodando = false;
-  let passos = [], alturas = [], topo = 0;                         // cada passo é um texto na tela: {nivel, no}
+  let passos = [], alturas = [], altos = [], topo = 0;                         // cada passo é um texto na tela: {nivel, no}
   const olhar = [0, 0], mira = [0, 0], dedoXY = [.5, .5], dedoAlvo = [.5, .5];
   let marcha = 0, guia = null, entrou = false; let dedoF = 0, dedoVisto = -99, impulso = 0;
   const T = () => TEXTOS[lingua], agoraS = () => performance.now() / 1000;
@@ -31,7 +32,7 @@
     t.niveis.forEach((n, i) => {                         // sozinha, a cena mostra só uma frase e uma pista. O resto mora nos dois pontos de luz
       const a = el('article', { id: 'cena-' + n.id }, el(i ? 'h2' : 'h1', { textContent: i ? n.nome : t.titulo }), el('p', { className: 'frase', textContent: n.frase }));
       if (n.pista) a.append(el('p', { className: 'pista', textContent: n.pista }));
-      if (n.id === '2A' || n.id === '2B') a.append(botoes(t.noOp, [() => soltarNo(), () => { observa = agoraS() + 14; dizer(t.obs, 4); }]));
+      if (n.id === '2A' || n.id === '2B') a.append(botoes(t.noOp, [() => soltarNo(), observar]));
       if (!i) a.append(el('p', { className: 'rola', textContent: t.role }), el('p', { className: 'aviso', textContent: t.aviso }), el('p', { className: 'credito', textContent: t.credito }));
       if (n.id === '5A') a.append(botoes(t.alarmeOp, [() => irPara(atual + 1), pausar, () => { mudarMov(1); dizer(t.suave); }]));
       if (n.id === '1B') a.append(botoes(t.fimOp, [() => irPara(0), abrirPainel, encerrar]));
@@ -39,9 +40,10 @@
     });
     $('#viagem').replaceChildren(...passos.map((p) => p.no));
     $('#idioma').replaceChildren(...Object.entries(TEXTOS).map(([k, v]) => el('option', { value: k, textContent: v.nome, selected: k === lingua })));
-    $('#idioma').setAttribute('aria-label', t.idioma); $('#abrir').textContent = t.painel; $('#mexer').textContent = t.movimento[5]; $('#opcoes span').textContent = t.opcoes; $('#mexer').hidden = !quieto; rotuloPausa(); $('#explorar').textContent = t.explorar;
+    $('#idioma').setAttribute('aria-label', t.idioma); $('#abrir').textContent = t.painel; $('#mexer').textContent = t.movimento[5]; $('#opcoes span').textContent = t.opcoes; $('#mexer').hidden = !quieto; rotuloPausa(); $('#explorar').textContent = t.explorar; rotuloSeta();
     if (folha.open) folha.close(); botaoMic(); montarPainel(); atual = -1; medir();
   }
+  function observar() { observa = agoraS() + 14; dizer(T().obs, 4); }
   function montarPainel() {
     const t = T(), p = PAISES[pais], fone = (n) => el('a', { href: 'tel:' + n.replace(/\s/g, '').replace('*', '%2A'), textContent: n });
     const sel = el('select', { id: 'pais', onchange: (e) => { pais = e.target.value; guarda.por('pais', pais); montarPainel(); $('#pais').focus(); } },
@@ -76,6 +78,7 @@
   function circulos(n) {
     const c = T().niveis[n], l = c.pontos.map(([nome], i) => ({ nome, lugar: PONTOS[n][i], abre: (k, daLista) => abrirTexto(n, k, i, daLista) }));
     if (c.id === '2A') l.unshift({ nome: T().duvidas[0], lugar: DUVIDAS, abre: (k, daLista) => abrirDuvidas(n, k, daLista) });
+    if (!n && movel) l.push({ nome: T().titulo, lugar: APRESENTACAO, abre: (k) => abrirApresentacao(n, k) });      // no celular, a apresentação e o aviso moram no terceiro círculo
     if (PRATICAS[c.id]) l.push({ nome: praticaDe(n)[0], lugar: PRATICAS[c.id], pratica: true, abre: (k, daLista) => abrirPratica(n, k, daLista) });
     return l;
   }
@@ -93,7 +96,7 @@
   }
   /* cada ponto fica preso a um lugar da ilustração: anda junto quando a câmera gira */
   function porPontos(q) {
-    const n = atual, esq0 = movel ? 30 : w * .36, embaixo = movel && w < h && !(n % 9), teto = movel && w < h && !embaixo ? passos[n].no.offsetHeight + 104 : 92, chao = !movel ? h - 120 : embaixo ? h - passos[n].no.offsetHeight - 170 : h - (n ? 104 : 84), k = PARADAS[n] + 1, perto = 1 - suave(.1, .3, Math.abs(passo - n)), a = q ? (q.k === k ? suave(.75, .97, q.rep) : 0) * perto : perto, postos = [];
+    const n = atual, esq0 = movel ? 30 : w * .36, embaixo = movel && w < h && !(n % 9), teto = movel && w < h && !embaixo ? altos[n] + 104 : 92, chao = !movel ? h - 120 : w > h ? h - 84 : n === 9 ? h - altos[n] - 118 : h - 190, k = PARADAS[n] + 1, perto = 1 - suave(.1, .3, Math.abs(passo - n)), a = q ? (q.k === k ? suave(.75, .97, q.rep) : 0) * perto : perto, postos = [];
     for (const { b, lugar: [x, y, d] } of pontos) {
       const p = a > .02 && (q ? q.naFoto(k, x, y, d || Mundo.distPista(y)) : [w * ((movel ? .5 : .64) + (x - .5) * (w > h ? .7 : 1.5)), h * (.44 + (y - .47) * .7)]); b.hidden = !p || a < .3; if (b.hidden) continue;
       let X = lim(p[0], movel && w > h ? w * .5 : esq0, w - 30), Y = lim(p[1], Math.min(teto, chao), chao); for (const o of postos) if (Math.abs(o[0] - X) < 50 && Math.abs(o[1] - Y) < 50) Y = o[1] + (Y < o[1] ? -50 : 50); postos.push([X, Y, b]);
@@ -115,6 +118,7 @@
     const t = T(), c = t.niveis[n], socorro = i === 1 && (c.id === '5A' || c.id === '1B'), fim = c.id === '3A' && !i ? [el('p', { className: 'aviso', textContent: t.corpoAviso })] : [];
     abrirFolha(c.pontos[i][0], contagem(n, k), ...pars([c.pontos[i][1]]), ...fim, el('p', { className: 'botoes' }, ...(socorro ? [el('button', { type: 'button', className: 'forte', textContent: t.abrirAjuda, onclick: abrirPainel })] : []), ...seguir(n, k, !socorro), ...daListaB(daLista)));
   }
+  function abrirApresentacao(n, k) { const t = T(); abrirFolha(t.titulo, contagem(n, k), ...pars([t.niveis[0].frase, t.aviso]), el('p', { className: 'botoes' }, ...seguir(n, k))); }
   /* todas as dúvidas juntas num círculo só, uma por linha: nada voa pela tela */
   function abrirDuvidas(n, k, daLista) {
     const t = T(), [nome, antes, depoisD] = t.duvidas;
@@ -140,24 +144,37 @@
 
   /* ---------- rolagem ---------- */
   function medir() {
-    const y = alturas.length ? posicao() : 0;
-    w = innerWidth; h = Math.max(innerHeight, $('#lvh').offsetHeight); movel = Cena.ehMovel(w, h); raiz.classList.toggle('movel', movel); raiz.classList.toggle('deitado', movel && w > h);
+    const y = alturas.length ? viagem ? viagem.ate : posicao() : 0, era = movel;
+    w = innerWidth; h = innerHeight; movel = Cena.ehMovel(w, h); if (!movel) h = Math.max(h, $('#lvh').offsetHeight); if (era !== movel) atual = -1; raiz.classList.toggle('movel', movel); raiz.classList.toggle('deitado', movel && w > h);
     const d = Math.min(devicePixelRatio || 1, 1.5);
     for (const c of [canvas, canvas3, canvasM]) { c.style.width = w + 'px'; c.style.height = h + 'px'; }
     canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); g.setTransform(d, 0, 0, d, 0, 0); tamanho3();
     let s = 0; alturas = passos.map((p, i) => (i ? (s += h * (p.nivel === passos[i - 1].nivel ? .75 : ESTRADA[p.nivel - 1])) : 0));
     $('#trilho').style.height = s + h + 'px';
-    for (const p of passos) p.topo = p.no.offsetTop;       // no celular a cena escurece só atrás do texto
-    if (y) scrollTo(0, naAltura(y)); if (folha.open) preso = scrollY;
+    for (const p of passos) p.topo = p.no.offsetTop; altos = passos.map((p) => p.no.offsetHeight);
+    viagem = arrasto = null; pos = Math.round(y); if (y && !movel) scrollTo(0, naAltura(y)); if (folha.open) preso = scrollY;
     ler(); passo = alvo; pintar();
   }
-  const pequeno = Math.min(screen.width || 9999, screen.height || 9999) < 600;      // celular
   function tamanho3() {
-    const d = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt((pequeno ? .85e6 : 1.5e6) / (w * h || 1))) * nitidez;      // as imagens têm 1,6 milhão de pixels: mais que isso só pesa
+    const d = Math.min(devicePixelRatio || 1, 1.75, Math.sqrt((pequeno ? .8e6 : celular ? 1.15e6 : 1.5e6) / (w * h || 1))) * (celular ? 1 : nitidez);      // as imagens têm 1,6 milhão de pixels: mais que isso só pesa
     if (mu) { canvasM.width = Math.round(w * d); canvasM.height = Math.round(h * d); } if (!c3) return;
     canvas3.width = Math.round(w * d); canvas3.height = Math.round(h * d); c3.gl.viewport(0, 0, canvas3.width, canvas3.height);
   }
+  /* no celular não há rolagem: cada gesto é uma viagem até a cena seguinte. A cena acompanha o dedo e, quando ele solta, a câmera segue sozinha
+     até a próxima parada, sem nunca ficar parada no meio do túnel */
+  let pos = 0, veloz = 0, viagem = null, arrasto = null;
+  function partir(i, seg) {
+    i = lim(i, 0, passos.length - 1); if (quieto) { pos = i; viagem = null; ler(); rodar(); return; }
+    const d = i - pos, T_ = seg || (Math.abs(d) > 1.6 ? Math.min(6, 1.6 + .8 * Math.abs(d)) : .7 + 1.5 * Math.abs(d)); if (Math.abs(d) < 1e-4) { pos = i; viagem = null; return ler(); }
+    viagem = { de: pos, ate: i, t: 0, T: T_, v: veloz * d > 0 ? Math.sign(d) * Math.min(Math.abs(veloz * T_), 2.6 * Math.abs(d)) : 0 }; abrirOpcoes(false); rodar();
+  }
+  function seguirViagem(dt) {
+    if (!viagem) return; const V = viagem, antes = pos; V.t = Math.min(1, V.t + dt / V.T); const t = V.t, t2 = t * t, t3 = t2 * t;
+    pos = V.de * (2 * t3 - 3 * t2 + 1) + V.v * (t3 - 2 * t2 + t) + V.ate * (3 * t2 - 2 * t3); veloz = dt ? (pos - antes) / dt : 0; if (t >= 1) { pos = V.ate; viagem = null; veloz = 0; } ler();
+  }
+  const alvoDe = () => (viagem ? viagem.ate : Math.round(pos));
   function posicao() {                                   // em passos, com fração
+    if (movel) return pos;
     const y = Math.max(0, scrollY); let i = 0; while (i < alturas.length - 2 && y > alturas[i + 1]) i++;
     return i + lim((y - alturas[i]) / (alturas[i + 1] - alturas[i] || 1));
   }
@@ -167,17 +184,18 @@
     const p = posicao(), i = Math.min(passos.length - 2, Math.floor(p)), f = p - i;
     // dentro de um nível a câmera anda um pouquinho; entre dois níveis ela viaja
     const pe = (k) => passos[k].nivel + (passos[k + 1]?.nivel === passos[k].nivel ? -.012 : passos[k - 1]?.nivel === passos[k].nivel ? .012 : 0), a = pe(i), b = pe(i + 1);
-    alvo = lim(b - a < .5 ? mix(a, b, f) : mix(a, b, mix(f, suave(.08, .92, f), .75)), 0, PARADAS.length - 1);
+    alvo = movel ? p : lim(b - a < .5 ? mix(a, b, f) : mix(a, b, mix(f, suave(.08, .92, f), .75)), 0, PARADAS.length - 1);
     let soma = 0, peso = 0;
     passos.forEach(({ no, topo: y }, k) => {
-      const d = p - k, o = 1 - suave(.14, .32, Math.abs(d)); no.style.opacity = o.toFixed(3); no.classList.toggle('fora', o < .5); soma += y * o; peso += o;
+      const d = p - k, o = 1 - suave(.14, .32, Math.abs(d)); soma += y * o; peso += o; const chave = o.toFixed(3) + (o ? d.toFixed(3) : '') + movel + quieto; if (no.chave === chave) return; no.chave = chave; no.style.opacity = o.toFixed(3); no.classList.toggle('fora', o < .5);
       const meio = movel ? '0px' : '-50%'; no.style.transform = `translateY(calc(${meio} + ${quieto ? 0 : Math.round(-d * (movel ? 30 : 70))}px))`;
     });
     topo = movel ? h * 1.3 : mix(h * .72, soma / (peso || 1), Math.min(1, peso));
     const n = passos[Math.round(p)].nivel;
-    if (n !== atual) { atual = n; falaDita = false; raiz.classList.toggle('inicio', !n); montarPontos(n); montarAcoes(); botaoMic(); $('#hud').textContent = n ? T().niveis[n].nome : ''; }
+    if (n !== atual) { if (movel && notaFim && atual >= 0) { notaFim = 0; $('#nota').classList.remove('ver'); } atual = n; falaDita = false; raiz.classList.toggle('inicio', !n); montarPontos(n); montarAcoes(); botaoMic(); $('#hud').textContent = n ? T().niveis[n].nome : ''; rotuloSeta(); }
   }
-  const irPara = (i) => scrollTo({ top: alturas[lim(i, 0, passos.length - 1)], behavior: quieto ? 'auto' : 'smooth' });
+  function rotuloSeta() { const b = $('#seguir'), n = Math.max(0, atual); b.hidden = n > 8; b.lastElementChild.textContent = n ? T().nav[1] : T().role; }
+  const irPara = (i) => movel ? partir(i) : scrollTo({ top: alturas[lim(i, 0, passos.length - 1)], behavior: quieto ? 'auto' : 'smooth' });
 
   /* ---------- reações: fala acalma, voz alta abre, palma interrompe ---------- */
   let ouvido = null, abrindo = false, calmaVoz = 0, alta = 0, tPalma = -99, pausa = 0, falaDita = false, altaDita = -99, notaFim = 0;
@@ -186,14 +204,15 @@
   const vel = [0, 0, 0, 0], puxao = [0, 0, 0, 0], vivo = [0, 0, 0, 0];      // de cada nó: a velocidade, o quanto um toque ainda vai soltar e o brilho de quem está sendo desatado
   const calmas = PARADAS.map(() => 0), lacos = [0, 0, 0, 0], soltos = [0, 0, 0, 0], RITMO = [.2, .1, .13, .12, .13, .13, .16, .13, .1, .2]; let fraseDita = false, observa = 0, tensa = 0, tForte = 0, noPego = -1, vez = -1, nosDitos = 0, vista = null;
   const vozes = () => [calmas[0] * .2, Math.max(...lacos) * .16, calmas[2] * .38, calmas[3] * .4, 0], passou = (n) => suave(.12, .5, passo - n);      // seguir em frente também resolve a cena
-  const toque = { fala: false, altaAte: 0 };
+  const avisadas = new Set(), toque = { fala: false, altaAte: 0 };
   const fases = { pulso: 0, fluxo: 3, giro: 1, coracao: 0, roda: 0, trilha: 0 }, M = { trecho: 0, trechoF: 0, avanco: 0, rota: 0, nos: [0, 0, 0, 0], tTrecho: -99, tNo: [-99, -99, -99, -99], onda: 0 };
   function dizer(txt, seg = 3.2) { $('#nota').textContent = txt; $('#nota').classList.add('ver'); notaFim = agoraS() + seg; rodar(); }
   const reacao = (tipo) => T().reacoes[atual][['fala', 'alta', 'palma'].indexOf(tipo)];
   /* o que dá pra fazer aqui, e o que acontece */
   function montarAcoes() {
+    const extra = [], n = T().niveis[Math.max(0, atual)]; if (movel && n.pista) extra.push(el('li', {}, n.pista)); if (movel && nosDaqui()) extra.push(el('li', { className: 'botoes' }, ...T().noOp.map((nome, i) => el('button', { type: 'button', textContent: nome, onclick: () => { abrirOpcoes(false); i ? observar() : soltarNo(); } }))));
     const nomes = T().acoes[ouvido ? 'voz' : matchMedia('(pointer: coarse)').matches ? 'toque' : 'mouse'], [antes, depois] = T().nav, b = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
-    $('#acoes').replaceChildren(...['fala', 'alta', 'palma'].map((q, i) => el('li', {}, el('b', { textContent: nomes[i] }), reacao(q))), el('li', { className: 'botoes' }, ...(atual > 0 ? [b(antes, () => irPara(atual - 1))] : []), ...(atual < 9 ? [b(depois, () => irPara(atual + 1))] : []), b('', pausar, 'pausa')), ...controleSom()); rotuloPausa();
+    $('#acoes').replaceChildren(...extra, ...['fala', 'alta', 'palma'].map((q, i) => el('li', {}, el('b', { textContent: nomes[i] }), reacao(q))), el('li', { className: 'botoes' }, ...(atual > 0 ? [b(antes, () => irPara(atual - 1))] : []), ...(atual < 9 ? [b(depois, () => irPara(atual + 1))] : []), b('', pausar, 'pausa')), ...controleSom()); rotuloPausa();
   }
   function abrirOpcoes(sim) { $('#acoes').hidden = !sim; $('#opcoes').setAttribute('aria-expanded', sim); }
   const noPerto = (x, y) => (vista?.nos && x !== undefined ? vista.nos.reduce((m, p, i) => { const l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; return l < Math.max(70, p?.[2] * 1.25) && l < m[1] ? [i, l] : m; }, [-1, 1e9])[0] : -1);
@@ -233,12 +252,13 @@
     const meta = [4, 5].includes(atual) ? calmas[atual] : atual === 1 ? Math.max(...lacos) : atual === 8 ? soltos.reduce((x, y) => x + y) / 4 : calmas[atual]; calmaVoz += (meta - calmaVoz) * (1 - Math.exp(-dt * 2.2)); if (Math.abs(meta - calmaVoz) < .002) calmaVoz = meta;
     if (grita && tForte > .5 && a - altaDita > 6) { altaDita = a; dizer(reacao('alta')); }
     else if (falou && !falaDita && (calmaVoz > .04 || noPego >= 0)) { falaDita = true; dizer(reacao('fala')); }
-    if (fala && !entrou && !quieto && !folha.open && atual === 0 && calmas[0] > .3) { entrou = true; guia = { de: scrollY, ate: alturas[1], t: 0 }; }      // no começo, a primeira fala pode levar pra dentro. Qualquer rolagem, toque ou tecla devolve o controle
+    if (fala && !entrou && !quieto && !folha.open && atual === 0 && calmas[0] > .3) { entrou = true; if (movel) partir(1, 5); else guia = { de: scrollY, ate: alturas[1], t: 0 }; }      // no começo, a primeira fala pode levar pra dentro. Qualquer rolagem, toque ou tecla devolve o controle
     if (guia) { guia.t += dt / 7; scrollTo(0, mix(guia.de, guia.ate, suave(0, 1, guia.t))); if (guia.t >= 1) guia = null; }
+    if (movel && atual && !viagem && !notaFim && !avisadas.has(atual) && !folha.open && Math.abs(passo - atual) < .02) { avisadas.add(atual); if (T().niveis[atual].pista) dizer(T().niveis[atual].pista, 6); }      // no celular, a dica aparece na chegada e depois deixa a cena livre
     if (atual === 8 && ouvido && !fraseDita && !notaFim && Math.abs(passo - 8) < .05) { fraseDita = true; dizer(T().frase2, 8); }
     if (atual === 8 && !nosDitos && !notaFim && Math.min(...soltos) > .97) { nosDitos = 1; dizer(T().soltos, 6); }
     if (notaFim && a > notaFim) { notaFim = 0; $('#nota').classList.remove('ver'); }
-    return guia || fala || grita || Math.abs(meta - calmaVoz) > .001 || alta > 0 || tensa > 0 || vel.some((v) => v) || vivo.some((v) => v) || p < 5.8 || pt < 7.2 || M.nos.some((v) => v > 0) || Math.abs(calmas[6] - M.rota) > .004 || notaFim;
+    return (movel && atual > 0 && !avisadas.has(atual)) || viagem || guia || fala || grita || Math.abs(meta - calmaVoz) > .001 || alta > 0 || tensa > 0 || vel.some((v) => v) || vivo.some((v) => v) || p < 5.8 || pt < 7.2 || M.nos.some((v) => v > 0) || Math.abs(calmas[6] - M.rota) > .004 || notaFim;
   }
 
   /* ---------- desenho ---------- */
@@ -250,13 +270,14 @@
   function pintar() {
     if (!w) return; const e = estado();
     vista = null;
-    if (mu) { vista = mu.viajar(w, h, { ...e, olhar, leve }); Mundo.legendar(g, w, h, vista, T(), topo, veu); }
-    else { veu.style.opacity = 0; if (c3) Cena3D.sobrepor(g, w, h, c3.desenhar(w, h, { ...e, olhar, rotulos: true }), e.rolada, T(), topo); else Cena.desenhar(g, w, h, { ...e, topo }); }
+    if (mu) { vista = mu.viajar(w, h, { ...e, olhar, leve, escala }); const letreiro = !movel || (vista.k === 4 && !vista.volta && M.trechoF > .01);      // no celular a camada de letras só existe quando tem o que escrever
+      if (canvas.hidden === letreiro) canvas.hidden = !letreiro; if (veu.hidden !== movel) veu.hidden = movel; if (letreiro) Mundo.legendar(g, w, h, vista, T(), topo, veu); }
+    else { canvas.hidden = false; veu.style.opacity = 0; if (c3) Cena3D.sobrepor(g, w, h, c3.desenhar(w, h, { ...e, olhar, rotulos: true }), e.rolada, T(), topo); else Cena.desenhar(g, w, h, { ...e, topo }); }
     porPontos(vista);
   }
   function quadro(agora) {
     const real = (agora - ultimo) / 1000 || .016, dt = Math.min(.12, real); ultimo = agora;
-    if ((mu || c3) && real < 1.5) medirRitmo(real);
+    if ((mu || c3) && real < 1.5) (mu && celular ? ritmoCelular : medirRitmo)(real, dt); if (movel && !folha.open && !painel.open) seguirViagem(dt);
     if (mu && aquece.length) mu.aquecer(w, h, aquece.shift());
     const c = Math.max(suave(.05, .95, passo - 4), calmaVoz * .85), viva = 1 - pausa, ativo = reagir(dt), F = FORCAS[mov];
     if (!quieto) {
@@ -266,10 +287,24 @@
       fases.pulso += dt * mix(2.6, 1, c); fases.coracao += dt * mix(1.55, .95, Math.max(c, pausa * .8)); fases.roda += dt * .2 * F * viva * (1 - calmaVoz * .75); fases.trilha += dt * F * viva * (atual > 4 ? mix(.018, .06, M.rota) : 0);
       for (const i of [0, 1]) olhar[i] += (mira[i] * F - olhar[i]) * (1 - Math.exp(-dt * 4));
     } else olhar[0] = olhar[1] = 0;
-    const falta = folha.open ? 0 : alvo - passo, teto = Math.max(.4, Math.abs(falta) * .8) * dt; marcha += (lim(falta * (1 - Math.exp(-dt * 3.4)), -teto, teto) / dt - marcha) * (1 - Math.exp(-dt * 6)); passo = folha.open ? passo : quieto ? alvo : Math.abs(falta) < .0005 ? alvo : passo + marcha * dt;
-    if (!painel.open) pintar();
+    const falta = folha.open ? 0 : alvo - passo, teto = Math.max(.4, Math.abs(falta) * .8) * dt; marcha += (lim(falta * (1 - Math.exp(-dt * 3.4)), -teto, teto) / dt - marcha) * (1 - Math.exp(-dt * 6)); passo = folha.open ? passo : quieto || Math.abs(falta) < .0005 ? alvo : movel ? passo + falta * (1 - Math.exp(-dt * 16)) : passo + marcha * dt;
+    if (!painel.open && !(movel && folha.open && ++pulados % 3)) pintar();      // com um texto aberto por cima, a cena anda em marcha lenta e o celular descansa
     if (document.hidden || (painel.open && !ouvido) || (quieto && !ativo && !ouvido)) { rodando = false; return; }
     requestAnimationFrame(quadro);
+  }
+  /* celular: a cena é desenhada com a nitidez que o aparelho aguenta. Parada e viagem têm cada uma a sua, porque a viagem pesa mais e o movimento esconde a diferença.
+     A mudança é gradual e nada pisca. Celular fraco já começa mais leve; se sobrar força, a nitidez sobe de volta */
+  const fraco = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4, nit = { p: fraco ? .66 : .86, v: fraco ? .5 : .66 }, PISO = { p: .5, v: .36 }, TOPO = { p: 1, v: .85 }, amostra = { p: [], v: [] }, folgas = { p: 0, v: 0 }; let escala = nit.p, pulados = 0, trinta = 0;
+  function ritmoCelular(real, dt) {
+    const m = vista && vista.viaja > .04 ? 'v' : 'p'; escala += (nit[m] - escala) * (1 - Math.exp(-dt * 7)); if (Math.abs(nit[m] - escala) < .004) escala = nit[m];
+    if (!carregou || aquece.length || folha.open || painel.open || quieto) { amostra.p.length = amostra.v.length = 0; return; }
+    const l = amostra[m]; l.push(real); if (l.length < 16) return; const q = l.sort((a, b) => a - b)[8], alto = l[13]; l.length = 0; taxa = 1 / q;
+    if (q > .0195 && trinta < 2 && !(trinta && q < .037)) {
+      folgas[m] = 0; if (nit[m] > PISO[m] && !trinta) { TOPO[m] = Math.max(PISO[m], nit[m] * .97); nit[m] = Math.max(PISO[m], nit[m] * lim(Math.sqrt(.0155 / q), .72, .94)); }
+      else if (!leve) leve = true; else if (!trinta && q > .031 && q < .0352) { trinta = 1; nit.p = .7; nit.v = .5; }      // preso em 30 por economia de bateria: baixar mais não ajuda
+      else if (trinta) { trinta = 2; nit.p = PISO.p; nit.v = PISO.v; } }
+    else if (alto < .0185 && nit[m] < TOPO[m] && ++folgas[m] > 14) { folgas[m] = 0; nit[m] = Math.min(TOPO[m], nit[m] * 1.06); }
+    if (info) info.textContent = `3D celular | ${taxa.toFixed(0)} quadros/s | ${canvasM.width}x${canvasM.height} | nitidez parada ${nit.p.toFixed(2)} viagem ${nit.v.toFixed(2)}${leve ? ' leve' : ''}${fraco ? ' fraco' : ''} | ${placa()}`;
   }
   /* aparelho lento: primeiro menos pixels, depois menos efeitos. O 3D e o movimento continuam sempre */
   function medirRitmo(real) {
@@ -322,14 +357,30 @@
   addEventListener('pointercancel', soltar); addEventListener('blur', soltar);
   addEventListener('contextmenu', (e) => { if (naCena(e) && e.pointerType === 'touch') e.preventDefault(); });
   addEventListener('pointermove', (e) => {
-    if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > 14) soltar();
+    if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > (movel && toque.fala ? 60 : 14)) soltar();      // segurando, o dedo pode tremer
     if (e.pointerType === 'mouse') { tocou(e.clientX, e.clientY); mira[0] = e.clientX / w * 2 - 1; mira[1] = e.clientY / h * 2 - 1; }
   }, { passive: true });
   for (const n of ['touchstart', 'touchmove']) addEventListener(n, (e) => { if (e.touches[0]) { tocou(e.touches[0].clientX, e.touches[0].clientY); mira[0] = (e.touches[0].clientX / w * 2 - 1) * .9; mira[1] = (e.touches[0].clientY / h * 2 - 1) * .5; } }, { passive: true });   // vale também enquanto o dedo rola
+  /* o dedo que rola: a cena acompanha um pouco e, ao soltar, segue pra próxima (ou volta, se foi só um toque) */
+  const solto = (e) => movel && !painel.open && !folha.open && !e.target.closest?.('dialog,select,#acoes');
+  addEventListener('touchstart', (e) => { arrasto = solto(e) && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, base: Math.round(pos), viajando: !!viagem, puxa: false, ys: [] } : null; }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (!movel || painel.open || folha.open || e.target.closest?.('dialog,select,#acoes') || e.touches.length > 1) { if (arrasto && e.touches.length > 1) fimArrasto(false); return; } if (e.cancelable) e.preventDefault(); if (!arrasto) return;
+    const A = arrasto, y = e.touches[0].clientY, dy = A.y - y; if (toque.fala) return; if (!A.puxa) { if (Math.abs(dy) < 10 || Math.abs(dy) < Math.abs(A.x - e.touches[0].clientX)) return; A.puxa = true; }
+    A.ys.push([agoraS(), y]); if (A.ys.length > 6) A.ys.shift(); if (A.viajando || quieto) return; const antes = pos; pos = lim(A.base + lim(dy / h * .55, -.3, .3), 0, passos.length - 1); veloz = (pos - antes) * 60; ler(); rodar();
+  }, { passive: false });
+  function fimArrasto(vale) {
+    const A = arrasto; arrasto = null; if (!A || !A.puxa) return; const [t0, y0] = A.ys[0], [t1, y1] = A.ys[A.ys.length - 1], v = t1 > t0 ? (y0 - y1) / (t1 - t0) : 0, dy = A.y - y1, dir = !vale ? 0 : Math.abs(v) > 260 ? Math.sign(v) : Math.abs(dy) > 44 ? Math.sign(dy) : 0;
+    if (A.viajando && viagem) { if (dir && Math.abs(viagem.ate + dir - pos) < 1.8) partir(viagem.ate + dir); return; }      // outro gesto no meio do caminho emenda na cena seguinte
+    partir((A.viajando ? Math.round(pos) : A.base) + dir);
+  }
+  addEventListener('touchend', () => fimArrasto(true), { passive: true }); addEventListener('touchcancel', () => fimArrasto(false), { passive: true });
+  let rodaAte = 0; addEventListener('wheel', (e) => { if (!movel || painel.open || folha.open || Math.abs(e.deltaY) < 8) return; const a = agoraS(); if (a < rodaAte) { rodaAte = Math.max(rodaAte, a + .12); return; } rodaAte = a + .9; irPara(alvoDe() + Math.sign(e.deltaY)); }, { passive: true });
+  $('#seguir').onclick = () => irPara(alvoDe() + 1);
   for (const n of ['touchend', 'touchcancel']) addEventListener(n, () => { mira[0] = mira[1] = 0; }, { passive: true });
   addEventListener('keydown', (e) => {
     if (!naCena(e) || painel.open || folha.open || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === 'ArrowRight') irPara(Math.round(posicao()) + 1); if (e.key === 'ArrowLeft') irPara(Math.round(posicao()) - 1);
+    const vai = e.key === 'ArrowRight' || (movel && ['ArrowDown', 'PageDown', ' '].includes(e.key)) ? 1 : e.key === 'ArrowLeft' || (movel && ['ArrowUp', 'PageUp'].includes(e.key)) ? -1 : 0; if (vai) irPara((movel ? alvoDe() : Math.round(posicao())) + vai);
     if (e.repeat) return;
     if (e.key === 'Escape') abrirOpcoes(false);
     if (e.key.toLowerCase() === 'i') mostrarInfo();
@@ -347,11 +398,11 @@
   $('#idioma').onchange = (e) => { lingua = e.target.value; guarda.por('lingua', lingua); montar(); };
   canvas3.addEventListener('webglcontextlost', () => { c3 = null; canvas3.hidden = true; pintar(); rodar(); });
   canvasM.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (mu) { mu = null; carregou = false; canvasM.hidden = true; pintar(); rodar(); } });
-  canvasM.addEventListener('webglcontextrestored', () => { try { mu = Mundo.criar(canvasM); } catch {} if (mu) { canvasM.hidden = false; tamanho3(); abrirMundo(); } });      // o celular solta o 3D quando a pessoa troca de aplicativo; na volta ele se refaz
+  canvasM.addEventListener('webglcontextrestored', () => { try { mu = Mundo.criar(canvasM, null, { celular }); } catch {} if (mu) { canvasM.hidden = false; tamanho3(); abrirMundo(); } });      // o celular solta o 3D quando a pessoa troca de aplicativo; na volta ele se refaz
   addEventListener('scroll', () => { ler(); rodar(); }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden && ouvido) alternarMic(); else if (!document.hidden) rodar(); });
   let larg = innerWidth;                                 // no celular a barra do navegador muda só a altura
-  addEventListener('resize', () => { if (innerWidth !== larg || !pequeno) { larg = innerWidth; medir(); } else { for (const p of passos) p.topo = p.no.offsetTop; ler(); rodar(); } });
+  addEventListener('resize', () => { if (innerWidth !== larg || !pequeno || movel) { larg = innerWidth; medir(); } else { for (const p of passos) p.topo = p.no.offsetTop; ler(); rodar(); } });
 
   function usaImagens() {                                // a versão mais leve: as dez imagens em relevo
     mu = null; canvasM.hidden = true; 

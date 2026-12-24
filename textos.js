@@ -392,6 +392,8 @@ const TEXTOS = {
   },
 };
 /* onde ficam os dois pontos de luz de cada cena na ilustração: x, y e distância */
+// no celular, a apresentação é o terceiro círculo da abertura
+const APRESENTACAO = [.545, .9, 5.2];
 const PONTOS = [
   [[.36, .63, 5.2], [.68, .74, 5.2]],
   [[.511, .457, 9.5], [.62, .58, 8]],

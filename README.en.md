@@ -39,7 +39,7 @@ It is a single screen. Voice needs one press to turn on, because browsers requir
 - **Motion:** Help lets you choose still, gentle or full. The site respects the device's reduced-motion setting. With motion off, all the content is still there, and a button appears to turn motion on.
 - **Keyboard and screen readers:** everything works without a mouse, and the text is real text, outside the images.
 - **Reading:** each scene shows only one sentence. The texts live in numbered circles fixed to the illustration: you open 1, go on to 2 and, at the last one, move to the next scene. The camera stays still while you read. In the knots scene, circle 1 gathers the doubts of someone who lives with anxiety. "Explore this scene" shows the same texts as a list.
-- **Phones:** the scene fills the screen, in portrait or landscape.
+- **Phones:** the scene fills the screen, upright or sideways. Each swipe, or a tap on the arrow, goes straight to the next scene. The 3D sharpness adapts to the strength of the device, and only what can be seen is drawn.
 - **Practices:** short invitations, with a silent demonstration that only starts when the person taps. With motion off, the image stays still.
 - **Ambient sound:** the site is silent. The code is ready for an original or licensed file, in `SOM_AMBIENTE`, in `dados.js`. Without a file, the control does not appear.
 - **Slow devices:** the page lowers sharpness and then some effects, without dropping the 3D.
