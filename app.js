@@ -68,39 +68,60 @@
   function rotuloPausa() { const nome = T().nav[mov ? 2 : 3]; for (const b of document.querySelectorAll('#cena-5A .botoes button:nth-child(2), #acoes .pausa')) b.textContent = nome; }
   function encerrar() { guia = null; soltar(); if (ouvido) { ouvido.fechar(); ouvido = null; botaoMic(); montarAcoes(); } somLigado = false; ajustarSom(); mudarMov(0, false); dizer(T().fim, 14); }
 
-  /* ---------- pontos de luz: os textos moram neles ---------- */
-  const raiz = document.documentElement, vistos = new Set(); let nomesVistos = [], nomesF = 1, movel = false, pontos = [], chegou = 0, preso = 0;
+  /* ---------- círculos numerados: os textos moram neles. O número guia a leitura, do 1 em diante, e depois vem a próxima cena ---------- */
+  const raiz = document.documentElement, vistos = new Set(); let movel = false, pontos = [], preso = 0, depois = null;
   raiz.classList.toggle('parado', quieto);
-  const praticaDe = (n) => T().praticas[T().niveis[n].id], nomePonto = (n, i) => (i > 1 ? praticaDe(n) : T().niveis[n].pontos[i])[0], lugares = (n) => { const p = PRATICAS[T().niveis[n].id]; return p ? [...PONTOS[n], p] : PONTOS[n]; };
+  const praticaDe = (n) => T().praticas[T().niveis[n].id];
+  /* os círculos de uma cena, na ordem de leitura: as dúvidas (só nos nós), as duas explicações e a prática (só em três cenas) */
+  function circulos(n) {
+    const c = T().niveis[n], l = c.pontos.map(([nome], i) => ({ nome, lugar: PONTOS[n][i], abre: (k, daLista) => abrirTexto(n, k, i, daLista) }));
+    if (c.id === '2A') l.unshift({ nome: T().duvidas[0], lugar: DUVIDAS, abre: (k, daLista) => abrirDuvidas(n, k, daLista) });
+    if (PRATICAS[c.id]) l.push({ nome: praticaDe(n)[0], lugar: PRATICAS[c.id], pratica: true, abre: (k, daLista) => abrirPratica(n, k, daLista) });
+    return l;
+  }
+  function abrirPonto(n, k, daLista) { vistos.add(n + '.' + k); if (n === atual) marcar(); circulos(n)[k].abre(k, daLista); }
+  function marcar() { const vez = pontos.findIndex((_, k) => !vistos.has(atual + '.' + k)); pontos.forEach(({ b }, k) => { b.classList.toggle('visto', vistos.has(atual + '.' + k)); b.classList.toggle('agora', k === vez); }); }
+  /* no fim de cada texto, o próximo número. No último, a próxima cena */
+  function seguir(n, k, forte = true) {
+    const t = T(), l = circulos(n), className = forte ? 'forte' : '';
+    if (k < l.length - 1) return [el('button', { type: 'button', className, textContent: `${t.seguinte} ${k + 2}`, onclick: () => abrirPonto(n, k + 1) })];
+    return n < 9 ? [el('button', { type: 'button', className, textContent: t.nav[1], onclick: () => { depois = () => irPara(n + 1); folha.close(); } })] : [];
+  }
   function montarPontos(n) {
-    pontos = lugares(n).map((lugar, i) => { const b = el('button', { type: 'button', className: 'ponto', onclick: () => abrirPonto(n, i) }, el('span', { textContent: nomePonto(n, i) })); b.classList.toggle('visto', vistos.has(n + '.' + i)); b.classList.toggle('pratica', i > 1); b.hidden = true; return { b, lugar }; });
-    $('#pontos').replaceChildren(...pontos.map((p) => p.b)); chegou = agoraS(); $('#pontos').classList.remove('calado');
+    pontos = circulos(n).map(({ nome, lugar, pratica }, k) => { const b = el('button', { type: 'button', className: 'ponto' + (pratica ? ' pratica' : ''), onclick: () => abrirPonto(n, k) }, el('b', { textContent: k + 1 }), el('span', { textContent: nome })); b.setAttribute('aria-label', `${k + 1}. ${nome}`); b.hidden = true; return { b, lugar }; });
+    $('#pontos').replaceChildren(...pontos.map((p) => p.b)); marcar();
   }
   /* cada ponto fica preso a um lugar da ilustração: anda junto quando a câmera gira */
   function porPontos(q) {
     const n = atual, esq0 = movel ? 30 : w * .36, embaixo = movel && w < h && !(n % 9), teto = movel && w < h && !embaixo ? passos[n].no.offsetHeight + 104 : 92, chao = !movel ? h - 120 : embaixo ? h - passos[n].no.offsetHeight - 170 : h - (n ? 104 : 84), k = PARADAS[n] + 1, perto = 1 - suave(.1, .3, Math.abs(passo - n)), a = q ? (q.k === k ? suave(.75, .97, q.rep) : 0) * perto : perto, postos = [];
-    if (!quieto && agoraS() - chegou > 7) $('#pontos').classList.add('calado');
     for (const { b, lugar: [x, y, d] } of pontos) {
       const p = a > .02 && (q ? q.naFoto(k, x, y, d || Mundo.distPista(y)) : [w * ((movel ? .5 : .64) + (x - .5) * (w > h ? .7 : 1.5)), h * (.44 + (y - .47) * .7)]); b.hidden = !p || a < .3; if (b.hidden) continue;
       let X = lim(p[0], movel && w > h ? w * .5 : esq0, w - 30), Y = lim(p[1], Math.min(teto, chao), chao); for (const o of postos) if (Math.abs(o[0] - X) < 50 && Math.abs(o[1] - Y) < 50) Y = o[1] + (Y < o[1] ? -50 : 50); postos.push([X, Y, b]);
       b.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; b.style.opacity = a.toFixed(2);
     }
     // o nome vai pro lado em que cabe, sem cobrir outro ponto nem outro nome
-    const feitos = []; for (const [X, Y, b] of postos) { const lw = b.textContent.length * (movel ? 7.7 : 8.4) + 24, cabe = [X > w * .52, X <= w * .52].map((esq) => { const de = esq ? X - 18 - lw : X + 18, r = [de, Y - 15, de + lw, Y + 15]; return de > (!movel ? w * .33 : w < h ? 4 : w * (n ? .41 : .455)) && de + lw < w - 4 && !postos.some((o) => o[2] !== b && o[0] > r[0] - 14 && o[0] < r[2] + 14 && Math.abs(o[1] - Y) < 26) && !feitos.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]) ? [esq, r] : null; }).find(Boolean); b.classList.toggle('esq', !!cabe?.[0]); b.classList.toggle('mudo', !cabe); if (cabe) feitos.push(cabe[1]); }
-    nomesVistos = postos.map((p) => p[1]); nomesF += ((quieto || agoraS() - chegou < 7 ? 1 : 0) - nomesF) * .06; if (quieto) nomesF = 1;      // enquanto os nomes dos pontos estão à vista, as dúvidas desviam deles
+    const feitos = []; for (const [X, Y, b] of postos) { if (!b.classList.contains('agora')) { b.classList.toggle('esq', X > w * .52); b.classList.remove('pe', 'topo'); b.classList.add('mudo'); continue; } const lw = b.lastChild.textContent.length * (movel ? 7.7 : 8.4) + 24, cabe = [X > w * .52, X <= w * .52].map((esq) => { const de = esq ? X - 18 - lw : X + 18, r = [de, Y - 15, de + lw, Y + 15]; return de > (!movel ? w * .33 : w < h ? 4 : w * (n ? .41 : .455)) && de + lw < w - 4 && !postos.some((o) => o[2] !== b && o[0] > r[0] - 14 && o[0] < r[2] + 14 && Math.abs(o[1] - Y) < 26) && !feitos.some((q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]) ? [esq, r] : null; }).find(Boolean); b.classList.remove('mudo'); b.classList.toggle('esq', !!cabe?.[0]);
+      const perto = (sinal) => postos.some((q) => q[2] !== b && Math.abs(q[0] - X) < lw / 2 + 20 && Math.abs(q[1] - Y - sinal * 34) < 32), pe = cabe ? 0 : perto(1) ? -1 : 1;      // sem lugar do lado, o nome vai embaixo ou em cima
+      b.classList.toggle('pe', pe > 0); b.classList.toggle('topo', pe < 0); if (pe) b.style.setProperty('--dx', `${(lim(X, lw / 2 + 6, w - lw / 2 - 6) - X).toFixed(0)}px`); if (cabe) feitos.push(cabe[1]); }
   }
-  function abrirFolha(titulo, ...dentro) {
+  function abrirFolha(titulo, conta, ...dentro) {
     folha.classList.remove('pratica');
     const h2 = el('h2', { id: 'folha-t', textContent: titulo, tabIndex: -1 }), corpo = el('div', { className: 'corpo', tabIndex: 0 }, ...dentro); corpo.setAttribute('role', 'group'); corpo.setAttribute('aria-labelledby', 'folha-t'); folha.setAttribute('aria-labelledby', 'folha-t');
-    folha.replaceChildren(el('div', { className: 'topo' }, h2, el('button', { type: 'button', className: 'fechar', textContent: T().fechar, onclick: () => folha.close() })), corpo);
+    folha.replaceChildren(el('div', { className: 'topo' }, ...(conta ? [el('b', { className: 'conta', textContent: conta[0], title: `${conta[0]} ${T().de} ${conta[1]}` })] : []), h2, el('button', { type: 'button', className: 'fechar', textContent: T().fechar, onclick: () => folha.close() })), corpo);
     if (!folha.open) { preso = scrollY; guia = null; soltar(); mira[0] = mira[1] = 0; alvo = passo; marcha = 0; raiz.classList.add('preso'); folha.showModal(); } h2.focus?.({ preventScroll: true }); rodar();      // a câmera para aqui até a folha fechar
   }
-  function abrirPonto(n, i, daLista) {
-    if (i > 1) return abrirPratica(n, daLista); const t = T(), c = t.niveis[n], fim = c.id === '3A' && !i ? [el('p', { className: 'aviso', textContent: t.corpoAviso })] : i && (c.id === '5A' || c.id === '1B') ? [el('button', { type: 'button', className: 'forte', textContent: t.abrirAjuda, onclick: abrirPainel })] : []; if (daLista) fim.push(el('button', { type: 'button', textContent: t.voltarLista, onclick: abrirLista }));
-    vistos.add(n + '.' + i); if (n === atual) pontos[i]?.b.classList.add('visto'); abrirFolha(c.pontos[i][0], ...pars([c.pontos[i][1]]), ...fim);
+  const contagem = (n, k) => [k + 1, circulos(n).length], daListaB = (sim) => (sim ? [el('button', { type: 'button', textContent: T().voltarLista, onclick: abrirLista })] : []);
+  function abrirTexto(n, k, i, daLista) {
+    const t = T(), c = t.niveis[n], socorro = i === 1 && (c.id === '5A' || c.id === '1B'), fim = c.id === '3A' && !i ? [el('p', { className: 'aviso', textContent: t.corpoAviso })] : [];
+    abrirFolha(c.pontos[i][0], contagem(n, k), ...pars([c.pontos[i][1]]), ...fim, el('p', { className: 'botoes' }, ...(socorro ? [el('button', { type: 'button', className: 'forte', textContent: t.abrirAjuda, onclick: abrirPainel })] : []), ...seguir(n, k, !socorro), ...daListaB(daLista)));
+  }
+  /* todas as dúvidas juntas num círculo só, uma por linha: nada voa pela tela */
+  function abrirDuvidas(n, k, daLista) {
+    const t = T(), [nome, antes, depoisD] = t.duvidas;
+    abrirFolha(nome, contagem(n, k), ...pars([antes]), el('ul', { className: 'duvidas' }, ...t.frases.map((f) => el('li', { textContent: f }))), ...pars([depoisD]), el('p', { className: 'botoes' }, ...seguir(n, k), ...daListaB(daLista)));
   }
   /* prática: a imagem fica parada até a pessoa tocar em Experimentar. A demonstração dura oito segundos e não toca nada sozinha */
-  function abrirPratica(n, daLista) {
+  function abrirPratica(n, k, daLista) {
     const t = T(), p = t.praticas, id = t.niveis[n].id, [nome, convite, outro, descricao] = p[id], arq = { '3A': 'apoio', '5B': 'respiracao', '4B': 'presente' }[id]; 
     const img = (nomeArq, className, alt = '') => el('img', { src: `imagens/praticas/${nomeArq}.webp`, className, alt, width: 1040, height: 585, decoding: 'async' }), cena = el('div', { className: 'demo ' + arq }, img(id === '4B' ? 'presente' : arq, '', descricao));
     const botao = el('button', { type: 'button', className: 'forte', textContent: p.experimentar, onclick: () => {
@@ -108,12 +129,12 @@
       if (cena.children.length < 2) cena.append(...(id === '4B' ? [img('presente-fundo', 'fundo'), ...[1, 2, 3].map((k) => img('presente', 'forma f' + k))] : id === '5B' ? [img(arq, 'peito'), el('i', { className: 'luz' })] : ['banco', 'pes', 'ombros'].map((c) => el('i', { className: 'luz ' + c }))));
       cena.classList.add('toca'); botao.textContent = p.pausar; } });
     cena.addEventListener('animationend', (e) => { if (e.target === cena) { cena.classList.remove('toca', 'segura'); botao.textContent = p.denovo; } });
-    const acoes = el('p', { className: 'botoes' }, ...(quieto ? [] : [botao]), el('button', { type: 'button', textContent: p.voltar, onclick: () => folha.close() }), ...(daLista ? [el('button', { type: 'button', textContent: t.voltarLista, onclick: abrirLista })] : []));
-    vistos.add(n + '.2'); if (n === atual) pontos[2]?.b.classList.add('visto'); abrirFolha(nome, cena, ...pars([convite, outro]), acoes, el('p', { className: 'aviso', textContent: p.cuidado })); folha.classList.add('pratica');
+    const acoes = el('p', { className: 'botoes' }, ...(quieto ? [] : [botao]), ...seguir(n, k, quieto), el('button', { type: 'button', textContent: p.voltar, onclick: () => folha.close() }), ...daListaB(daLista));
+    abrirFolha(nome, contagem(n, k), cena, ...pars([convite, outro]), acoes, el('p', { className: 'aviso', textContent: p.cuidado })); folha.classList.add('pratica');
   }
-  function abrirLista() { const n = atual; abrirFolha(T().explorar, el('ul', { className: 'lista' }, ...lugares(n).map((_, i) => el('li', {}, el('button', { type: 'button', textContent: nomePonto(n, i), onclick: () => abrirPonto(n, i, true) }))))); }
+  function abrirLista() { const n = atual; abrirFolha(T().explorar, null, el('ul', { className: 'lista' }, ...circulos(n).map(({ nome }, k) => el('li', {}, el('button', { type: 'button', textContent: `${k + 1}. ${nome}`, onclick: () => abrirPonto(n, k, true) }))))); }
   $('#explorar').onclick = abrirLista;
-  folha.addEventListener('close', () => { raiz.classList.remove('preso'); if (Math.abs(scrollY - preso) > 1) scrollTo(0, preso); folha.replaceChildren(); ler(); rodar(); });
+  folha.addEventListener('close', () => { raiz.classList.remove('preso'); if (Math.abs(scrollY - preso) > 1) scrollTo(0, preso); folha.replaceChildren(); ler(); rodar(); const f = depois; depois = null; f?.(); });
   folha.addEventListener('click', (e) => { if (e.target === folha) folha.close(); });
   folha.addEventListener('touchmove', (e) => { const c = e.target.closest?.('.corpo'); if (!c || c.scrollHeight <= c.clientHeight) e.preventDefault(); }, { passive: false });      // ler não rola a viagem
 
@@ -229,8 +250,7 @@
   function pintar() {
     if (!w) return; const e = estado();
     vista = null;
-    if (mu) { vista = mu.viajar(w, h, { ...e, olhar, leve }); vista.soltura = lacos.reduce((x, y) => x + y) / 4; vista.teto = 74 + (passos[1]?.no.offsetHeight || 130); vista.evita = [...nomesVistos.map((y) => [y, nomesF]), ...(vista.nos || []).map((p, i) => [p?.[1] || 0, atual === 1 ? M.nos[i] : 0])];
-      Mundo.legendar(g, w, h, vista, T(), topo, veu); }
+    if (mu) { vista = mu.viajar(w, h, { ...e, olhar, leve }); Mundo.legendar(g, w, h, vista, T(), topo, veu); }
     else { veu.style.opacity = 0; if (c3) Cena3D.sobrepor(g, w, h, c3.desenhar(w, h, { ...e, olhar, rotulos: true }), e.rolada, T(), topo); else Cena.desenhar(g, w, h, { ...e, topo }); }
     porPontos(vista);
   }

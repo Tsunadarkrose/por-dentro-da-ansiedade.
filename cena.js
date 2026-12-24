@@ -131,17 +131,6 @@ const Cena = (() => {
         g.lineWidth = 7; g.strokeStyle = rgba(COR.paz, .2 * a * v); g.stroke();
       }
       halo(g, 0, 0, 170, COR.alerta, .85 * a * v);
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      txt.frases.forEach((f, i) => {
-        const y = -385 + i * 110, x = (i % 2 ? 118 : -118) + Math.sin(t * .35 + i * 1.9) * 26;
-        const tam = [40, 32, 36, 46, 38, 42, 50, 32][i];
-        g.font = `600 ${tam}px Figtree, "Helvetica Neue", Arial, sans-serif`;
-        const w = g.measureText(f).width + 46;
-        g.save(); g.translate(x, y + Math.cos(t * .3 + i) * 8); g.rotate(Math.sin(i * 2.4) * .09);
-        g.fillStyle = rgba(i % 3 ? [24, 66, 77] : [128, 54, 56], .94 * a * v);
-        g.beginPath(); g.roundRect(-w / 2, -tam * .85, w, tam * 1.7, tam * .85); g.fill();
-        g.fillStyle = rgba(COR.tinta, a * v); g.fillText(f, 0, 2); g.restore();
-      });
     }
     if (c > 0) {                     // os fios se desembaraçam
       halo(g, 0, 0, 520, COR.sol, .22 * a * c);
@@ -151,7 +140,6 @@ const Cena = (() => {
         g.beginPath();
         for (let x = -520; x <= 520; x += 20) g[x > -520 ? 'lineTo' : 'moveTo'](x, y + 62 + Math.sin(x / 170 + i * .7 + t * .25) * 14);
         g.lineWidth = 5; g.strokeStyle = rgba(mixCor(COR.paz, COR.sol, i / 5), .6 * a * c); g.stroke();
-        g.fillStyle = rgba(COR.tinta, a * c); g.fillText(f, 0, y);
       });
     }
   }

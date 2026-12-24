@@ -483,8 +483,6 @@ const Cena3D = (() => {
     for (const m of marcas) {
       const em = (p, linhas, px, a, dy = 0, pil = escuro, tb = false) => { const q = m.na(p, tb); if (q) etiqueta(linhas, q[0], q[1] + dy * u, px * q[2], a * m.a, pil); };
       const desce = m.k === 1 && m.foto && !largo ? 30 / u : 0;
-      if (m.k === 1) { m.bolhas.forEach((b, i) => { if (txt.frases[i]) em(b.p, [txt.frases[i]], 40, ida * (1 - m.pausa), desce, i % 3 ? escuro : [112, 40, 40]); });
-        txt.calmas.forEach((f, i) => em([0, .72 - i * .36, .2], [f], 44, volta, desce, escuro)); }
       if (m.k === 2) [[[.1, .46, .3], 150, -40], [[-.02, .2, .1], -190, 10], [[.06, .02, .25], 210, 30], [[-.39, -.3, .12], -120, -70]].forEach(([p, dx, dy], i) => {
         if (m.foto) p = m.foto.pontos[i]; const q = m.na(p); if (!q) return; const x = q[0] + dx * u * 1.25, y = q[1] + dy * u;
         for (const [l, a] of [[txt.corpo[i], ida], [txt.corpoCalmo[i], volta]]) if (a > .01) { g.strokeStyle = rgba(tinta, .55 * a * m.a); g.lineWidth = 1.5; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(x, y); g.stroke(); etiqueta(l, x, y, 30 * q[2], a * m.a, escuro); } });

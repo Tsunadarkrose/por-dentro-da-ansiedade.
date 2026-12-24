@@ -2,7 +2,7 @@
 
 [Português](README.md) · [English](README.en.md) · **Español**
 
-Un viaje en 3D por la cabeza de alguien que vive con ansiedad. La persona se desplaza por la página, entra en la cabeza y baja cuatro niveles: los pensamientos, el cuerpo, el ciclo y la alarma en el fondo. A la vuelta, la cámara pasa por los mismos lugares con otro ritmo. Cada escena muestra una frase y dos puntos de luz que abren explicaciones cortas, y tres de ellas invitan a una práctica breve. Son diez ilustraciones con volumen, unidas por túneles en un solo camino.
+Un viaje en 3D por la cabeza de alguien que vive con ansiedad. La persona se desplaza por la página, entra en la cabeza y baja cuatro niveles: los pensamientos, el cuerpo, el ciclo y la alarma en el fondo. A la vuelta, la cámara pasa por los mismos lugares con otro ritmo. Cada escena muestra una frase y círculos numerados que abren explicaciones cortas, y tres de ellas invitan a una práctica breve. Son diez ilustraciones con volumen, unidas por túneles en un solo camino.
 
 Sirve para quien quiere entender lo que siente y para psicólogos que quieran una forma sencilla de explicar la ansiedad.
 
@@ -29,7 +29,7 @@ Después abre `http://localhost:8000`. El micrófono solo funciona en `localhost
 | Hablar (o mantener el dedo, o la tecla 1) | En los pensamientos, los nudos se sueltan uno a uno, a la ida y a la vuelta. En las otras escenas de la ida la respuesta es pequeña, y a la vuelta la pierna encuentra otro ritmo. En silencio, todo queda como está |
 | Hablar más fuerte (o dos toques, o la tecla 2) | En los pensamientos, los hilos se aprietan un poco y el nudo se suelta más despacio. En las otras escenas la luz crece, menos en la alarma |
 | Dar una palmada (o un toque, o la tecla 3) | Pasa una onda de luz. El toque también suelta el nudo tocado, enciende un tramo del ciclo o abre el otro camino |
-| Puntos de luz, o "Explorar esta escena" | Abren las explicaciones y las tres prácticas, con la cámara quieta |
+| Círculos numerados, o "Explorar esta escena" | Abren las explicaciones y las tres prácticas, con la cámara quieta |
 | Ayuda | Contactos por país, sonido, movimiento y fuentes |
 
 Es una sola pantalla. La voz necesita un toque para activarse, porque el navegador lo exige. El sonido se analiza en tu aparato, y no se graba ni se envía nada. Al inicio, lo primero que se diga lleva adentro de la cabeza, y cualquier desplazamiento o toque devuelve el control. Después, solo la persona mueve el viaje. El botón del lado muestra qué se puede hacer en cada escena. Las reacciones crecen poco a poco y tienen un intervalo mínimo entre ellas, para no parpadear ni asustar.
@@ -38,7 +38,7 @@ Es una sola pantalla. La voz necesita un toque para activarse, porque el navegad
 
 - **Movimiento:** en Ayuda se puede elegir quieto, suave o completo. El sitio respeta la preferencia del aparato por menos movimiento. Quieto, el contenido sigue completo y aparece un botón para activar el movimiento.
 - **Teclado y lector de pantalla:** todo funciona sin ratón, y los textos son texto de verdad, fuera de las imágenes.
-- **Lectura:** cada escena muestra solo una frase. Los puntos de luz fijos en la ilustración abren los textos en una hoja, con la cámara quieta. "Explorar esta escena" muestra los mismos textos en una lista.
+- **Lectura:** cada escena muestra solo una frase. Los textos están en círculos numerados, fijos en la ilustración: se abre el 1, se sigue al 2 y, en el último, se pasa a la escena siguiente. La cámara se queda quieta durante la lectura. En la escena de los nudos, el círculo 1 reúne las dudas de quien vive con ansiedad. "Explorar esta escena" muestra los mismos textos en una lista.
 - **Celular:** la escena ocupa toda la pantalla, en vertical o en horizontal.
 - **Prácticas:** son invitaciones cortas, con una demostración silenciosa que solo empieza cuando la persona toca. Con el movimiento apagado, la imagen queda quieta.
 - **Sonido ambiente:** el sitio es silencioso. El código está listo para un archivo original o con licencia, en `SOM_AMBIENTE`, en `dados.js`. Sin archivo, el control no aparece.

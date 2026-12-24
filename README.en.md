@@ -2,7 +2,7 @@
 
 [Português](README.md) · **English** · [Español](README.es.md)
 
-A 3D journey through the head of someone who lives with anxiety. You scroll, enter the head and go down four levels: the thoughts, the body, the cycle and the alarm deep inside. On the way back, the camera passes through the same places at another rhythm. Each scene shows one sentence and two points of light that open short explanations, and three of them offer a brief practice. Ten illustrations with real volume are joined by tunnels in a single path.
+A 3D journey through the head of someone who lives with anxiety. You scroll, enter the head and go down four levels: the thoughts, the body, the cycle and the alarm deep inside. On the way back, the camera passes through the same places at another rhythm. Each scene shows one sentence and numbered circles that open short explanations, and three of them offer a brief practice. Ten illustrations with real volume are joined by tunnels in a single path.
 
 It is for people who want to understand what they feel, and for psychologists who want a simple way to explain anxiety.
 
@@ -29,7 +29,7 @@ Then open `http://localhost:8000`. The microphone only works on `localhost` or o
 | Speak (or hold a finger, or key 1) | Among the thoughts, the knots come loose one by one, on the way in and on the way back. In the other scenes on the way in the response is small, and on the way back the leg finds another rhythm. In silence, everything stays as it is |
 | Speak louder (or double tap, or key 2) | Among the thoughts, the threads tighten a little and the knot loosens more slowly. In the other scenes the light grows, except at the alarm |
 | Clap (or tap once, or key 3) | A wave of light passes. A tap also loosens the knot you touch, lights a part of the cycle or opens the other way |
-| Points of light, or "Explore this scene" | Open the explanations and the three practices, with the camera still |
+| Numbered circles, or "Explore this scene" | Open the explanations and the three practices, with the camera still |
 | Help | Contacts by country, sound, motion and sources |
 
 It is a single screen. Voice needs one press to turn on, because browsers require it. Sound is analysed on your device, and nothing is recorded or sent. At the opening, the first words spoken lead into the head, and any scroll or touch gives back control. After that, only the person moves the journey. The button at the side shows what you can do in each scene. Reactions grow gradually and have a minimum gap between them, so nothing flashes or startles.
@@ -38,7 +38,7 @@ It is a single screen. Voice needs one press to turn on, because browsers requir
 
 - **Motion:** Help lets you choose still, gentle or full. The site respects the device's reduced-motion setting. With motion off, all the content is still there, and a button appears to turn motion on.
 - **Keyboard and screen readers:** everything works without a mouse, and the text is real text, outside the images.
-- **Reading:** each scene shows only one sentence. Points of light fixed to the illustration open the texts in a sheet, while the camera stays still. "Explore this scene" shows the same texts as a list.
+- **Reading:** each scene shows only one sentence. The texts live in numbered circles fixed to the illustration: you open 1, go on to 2 and, at the last one, move to the next scene. The camera stays still while you read. In the knots scene, circle 1 gathers the doubts of someone who lives with anxiety. "Explore this scene" shows the same texts as a list.
 - **Phones:** the scene fills the screen, in portrait or landscape.
 - **Practices:** short invitations, with a silent demonstration that only starts when the person taps. With motion off, the image stays still.
 - **Ambient sound:** the site is silent. The code is ready for an original or licensed file, in `SOM_AMBIENTE`, in `dados.js`. Without a file, the control does not appear.

@@ -93,12 +93,12 @@ dialog .aviso{border-top:2px solid #12343d;padding-top:14px;margin:30px 0 0}
 .movel #hud{font-size:14px;line-height:1.25;text-shadow:0 0 8px #04141b,0 0 8px #04141b}
 #pontos{position:fixed;z-index:2;inset:0;pointer-events:none}
 .ponto{position:absolute;left:0;top:0;width:48px;height:48px;min-height:48px;margin:-24px 0 0 -24px;padding:0;border:0;background:none;border-radius:50%;pointer-events:auto;will-change:transform,opacity}
-.ponto::before{content:"";position:absolute;left:17px;top:17px;width:14px;height:14px;border-radius:50%;background:#fff3e2;box-shadow:0 0 0 4px rgba(255,211,170,.3),0 0 18px 7px rgba(255,196,140,.6)}
-.ponto::after{content:"";position:absolute;inset:8px;border-radius:50%;border:1.5px solid rgba(255,226,196,.75);animation:pulsa 3.4s ease-out infinite}
+.ponto b{position:absolute;inset:8px;display:grid;place-items:center;border-radius:50%;background:#fff3e2;color:#12343d;font:700 17px/1 Figtree,Arial,sans-serif;box-shadow:0 0 0 3px rgba(9,31,39,.45),0 0 16px 4px rgba(255,196,140,.45)}
+.ponto.agora::after{content:"";position:absolute;inset:4px;border-radius:50%;border:2px solid rgba(255,226,196,.85);animation:pulsa 3.4s ease-out infinite}
 .ponto span{position:absolute;top:50%;left:42px;transform:translateY(-50%);white-space:nowrap;font-size:14px;line-height:1.2;padding:5px 10px;border-radius:14px;background:rgba(8,26,33,.8);transition:opacity .6s}
-.ponto:hover span{opacity:1!important}.ponto.esq span{left:auto;right:42px}.ponto.visto::before{background:#cfe3dc;box-shadow:0 0 0 4px rgba(207,227,220,.22),0 0 12px 4px rgba(207,227,220,.35)}
-#pontos.calado .ponto:not(:focus-visible) span,.ponto.mudo span{opacity:0}
-@keyframes pulsa{0%{transform:scale(.55);opacity:.9}70%,100%{transform:scale(1.2);opacity:0}}
+.ponto:hover span{opacity:1!important}.ponto.esq span{left:auto;right:42px}.ponto.visto b{background:rgba(9,31,39,.78);color:#cfe3dc;box-shadow:inset 0 0 0 1.5px rgba(207,227,220,.6)}
+.ponto.mudo:not(:focus-visible) span{opacity:0}
+@keyframes pulsa{0%{transform:scale(.8);opacity:.9}70%,100%{transform:scale(1.35);opacity:0}}
 .parado .ponto::after{animation:none}
 .movel #doca{display:flex;flex-flow:row wrap;justify-content:center;gap:8px;bottom:max(12px,env(safe-area-inset-bottom));padding:0 70px}
 .movel #nota{flex:0 0 100%;order:-2;max-width:none;width:auto;margin:0 -56px;font-size:15px;line-height:1.35}
@@ -136,8 +136,8 @@ html:not(.movel) #folha{width:min(400px,34vw);margin:auto auto auto var(--folga)
 #acoes .botoes{gap:8px;margin:0}#acoes .botoes button{font-size:15px;min-height:44px;padding:8px 14px}
 #ajuda .apoio{margin:4px 0 16px;font:400 22px/1.2 "Young Serif",Georgia,serif}
 
-/* o ponto de prática é um anel aberto */
-.ponto.pratica::before{background:transparent;border:2.5px solid var(--sol);left:14px;top:14px;width:20px;height:20px;box-shadow:0 0 16px 5px rgba(255,196,140,.45)}.ponto.pratica span{color:var(--sol)}
+/* a prática tem o número num anel aberto */
+.ponto.pratica:not(.visto) b{background:rgba(9,31,39,.82);color:var(--sol);box-shadow:inset 0 0 0 2.5px var(--sol),0 0 16px 4px rgba(255,196,140,.4)}.ponto.pratica span{color:var(--sol)}
 #folha.pratica{max-height:82vh;max-height:82dvh}html:not(.movel) #folha.pratica{width:min(460px,38vw);max-height:84vh}
 #folha .botoes{margin:0 0 14px}
 .demo{position:relative;overflow:hidden;border-radius:18px;margin:0 0 14px;background:#1d5a5e}.demo::before{content:"";display:block;padding-top:56.25%}.demo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -154,3 +154,6 @@ html:not(.movel) #folha{width:min(400px,34vw);margin:auto auto auto var(--folga)
 @media(prefers-reduced-motion:reduce){.demo *{animation:none!important}}
 #mic{transition:box-shadow .12s}#mic.ouviu{border-color:#fff;outline:3px solid rgba(255,211,170,.75);outline-offset:3px}
 article .credito{font-size:12px;line-height:1.3;opacity:.72;margin:10px 0 0}.movel article .credito{font-size:11px;margin:5px 0 0}
+#folha .conta{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff3e2;color:#12343d;font:700 18px/1 Figtree,Arial,sans-serif}
+#folha .duvidas{list-style:none;margin:0 0 14px;padding:0}#folha .duvidas li{padding:6px 0;border-top:1px solid rgba(236,244,239,.2);font:400 17px/1.3 "Young Serif",Georgia,serif}#folha .duvidas li:last-child{border-bottom:1px solid rgba(236,244,239,.2)}
+.ponto.pe span,.ponto.topo span{left:50%;right:auto;top:44px;transform:translateX(calc(-50% + var(--dx,0px)))}.ponto.topo span{top:auto;bottom:44px}

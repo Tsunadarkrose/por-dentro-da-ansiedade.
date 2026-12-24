@@ -96,6 +96,8 @@ const TEXTOS = {
     corpoAviso: 'Sintomas novos, intensos ou incomuns precisam de avaliação médica.',
     nos: [['A chance de dar errado'], ['O tamanho do problema'], ['Será que eu consigo?'], ['Sinais de segurança']],
     soltos: 'Os fios continuam aqui, com mais espaço entre eles.',
+    seguinte: 'Ir pro', de: 'de',
+    duvidas: ['O que passa pela cabeça', 'Quando a ansiedade aperta, pensamentos assim costumam chegar juntos:', 'Pensar em algo ruim não quer dizer que vai acontecer.'],
     explorar: 'Explorar esta cena', voltarLista: 'Voltar pra lista', opcoes: 'O que dá pra fazer',
     acoes: { voz: ['Fale', 'Fale mais alto', 'Bata palma'], toque: ['Segure o dedo', 'Dê dois toques', 'Dê um toque'], mouse: ['Segure o clique', 'Clique duas vezes', 'Dê um clique'] },
     nav: ['Cena anterior', 'Próxima cena', 'Pausar', 'Retomar'],
@@ -223,6 +225,8 @@ const TEXTOS = {
     corpoAviso: 'New, intense or unusual symptoms need medical assessment.',
     nos: [['The chance of it going wrong'], ['The size of the problem'], ['Can I handle it?'], ['Signs of safety']],
     soltos: 'The threads are still here, with more space between them.',
+    seguinte: 'Go to', de: 'of',
+    duvidas: ['What goes through the mind', 'When anxiety builds up, thoughts like these tend to arrive together:', 'Thinking of something bad doesn’t mean it will happen.'],
     explorar: 'Explore this scene', voltarLista: 'Back to the list', opcoes: 'What you can do',
     acoes: { voz: ['Speak', 'Speak louder', 'Clap'], toque: ['Hold a finger', 'Double tap', 'Tap once'], mouse: ['Hold the click', 'Double click', 'Click once'] },
     nav: ['Previous scene', 'Next scene', 'Pause', 'Resume'],
@@ -350,6 +354,8 @@ const TEXTOS = {
     corpoAviso: 'Los síntomas nuevos, intensos o poco habituales necesitan evaluación médica.',
     nos: [['La probabilidad de que salga mal'], ['El tamaño del problema'], ['¿Podré con esto?'], ['Señales de seguridad']],
     soltos: 'Los hilos siguen aquí, con más espacio entre ellos.',
+    seguinte: 'Ir al', de: 'de',
+    duvidas: ['Lo que pasa por la cabeza', 'Cuando la ansiedad aprieta, pensamientos así suelen llegar juntos:', 'Pensar en algo malo no quiere decir que vaya a pasar.'],
     explorar: 'Explorar esta escena', voltarLista: 'Volver a la lista', opcoes: 'Qué puedes hacer',
     acoes: { voz: ['Habla', 'Habla más fuerte', 'Da una palmada'], toque: ['Mantén el dedo', 'Toca dos veces', 'Toca una vez'], mouse: ['Mantén el clic', 'Haz doble clic', 'Haz un clic'] },
     nav: ['Escena anterior', 'Escena siguiente', 'Pausar', 'Reanudar'],
@@ -399,5 +405,7 @@ const PONTOS = [
   [[.55, .4, 6], [.42, .76, 5.2]],
 ];
 /* o terceiro ponto, só em três cenas: abre uma prática curta com imagem própria */
+/* na cena dos nós, o primeiro círculo guarda todas as dúvidas juntas */
+const DUVIDAS = [.43, .24, 7];
 const PRATICAS = { '3A': [.56, .62, 9], '5B': [.62, .72, 7], '4B': [.28, .28, 0] };
 if (typeof module !== 'undefined') module.exports = TEXTOS;
