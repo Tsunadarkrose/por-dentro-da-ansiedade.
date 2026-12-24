@@ -26,9 +26,9 @@ Después abre `http://localhost:8000`. El micrófono solo funciona en `localhost
 | Ratón, o arrastrar el dedo | Gira un poco la escena, y los hilos cercanos abren espacio y brillan |
 | Tecla P | Pausa y reanuda el movimiento |
 | Tecla I | Muestra los cuadros por segundo y el modo en uso, para cuando algo se trabe |
-| Hablar (o mantener el dedo, o la tecla 1) | El remolino va más lento, la pierna deja de moverse, se enciende la salida de la pista y la alarma baja |
+| Hablar (o mantener el dedo, o la tecla 1) | Los nudos de los pensamientos se sueltan, la pierna se calma poco a poco, la carrera en la pista pierde la prisa y la alarma late más despacio. Si la voz para, la escena queda como está y vuelve muy despacio |
 | Hablar más fuerte (o dos toques, o la tecla 2) | La escena se abre y la luz crece |
-| Dar una palmada (o un toque, o la tecla 3) | Pasa una onda de luz e interrumpe lo que está girando |
+| Dar una palmada (o un toque, o la tecla 3) | Pasa una onda de luz. En la pista, aparece otro camino por un instante |
 | Ayuda | Contactos por país, sonido, movimiento y fuentes |
 
 Es una sola pantalla. La voz necesita un toque para activarse, porque el navegador lo exige. El sonido se analiza en tu aparato, y no se graba ni se envía nada. Al inicio, lo primero que se diga ya lleva adentro de la cabeza. Después, solo el desplazamiento mueve el viaje. El botón del lado muestra qué se puede hacer en cada escena. Las reacciones crecen poco a poco y tienen un intervalo mínimo entre ellas, para no parpadear ni asustar.
@@ -37,7 +37,7 @@ Es una sola pantalla. La voz necesita un toque para activarse, porque el navegad
 
 - **Movimiento:** en Ayuda se puede elegir quieto, suave o completo. El sitio respeta la preferencia del aparato por menos movimiento. Quieto, el contenido sigue completo y aparece un botón para activar el movimiento.
 - **Teclado y lector de pantalla:** todo funciona sin ratón, y los textos son texto de verdad, fuera de las imágenes.
-- **Celular:** funciona en vertical y en horizontal, con imágenes más pequeñas en la memoria.
+- **Celular:** la escena ocupa toda la pantalla, en vertical o en horizontal. Los puntos de luz fijos en la ilustración abren los textos en una hoja, con la cámara quieta. "Explorar esta escena" muestra los mismos textos en una lista.
 - **Aparato lento:** la página baja la nitidez y después algunos efectos, sin quitar el 3D.
 - **Aparato sin 3D:** aparece un dibujo plano, con el mismo contenido.
 - **Micrófono:** es opcional y solo se enciende cuando la persona toca el botón, que queda dorado mientras escucha. El sitio solo mide el sonido, en el propio aparato. No reconoce palabras, no graba, no envía y no dice cómo se siente la persona.

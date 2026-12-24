@@ -26,9 +26,9 @@ Depois abra `http://localhost:8000`. O microfone só funciona em `localhost` ou 
 | Mouse, ou arrastar o dedo | Gira a cena de leve, e os fios por perto abrem espaço e brilham |
 | Tecla P | Pausa e volta o movimento |
 | Tecla I | Mostra os quadros por segundo e o modo em uso, pra quando algo travar |
-| Falar (ou segurar o dedo, ou a tecla 1) | O redemoinho desacelera, a perna para de balançar, o caminho de saída da pista se acende e o alarme baixa |
+| Falar (ou segurar o dedo, ou a tecla 1) | Os nós dos pensamentos se desatam, a perna sossega aos poucos, a corrida na pista perde a pressa e o alarme pulsa mais devagar. Se a voz para, a cena fica como está e volta bem devagar |
 | Falar mais alto (ou dois toques, ou a tecla 2) | A cena se abre e a luz cresce |
-| Bater palma (ou um toque, ou a tecla 3) | Uma onda de luz passa e interrompe o que está girando |
+| Bater palma (ou um toque, ou a tecla 3) | Uma onda de luz passa. Na pista, outro caminho aparece por um instante |
 | Ajuda | Contatos por país, som, movimento e fontes |
 
 É uma tela só. A voz precisa de um toque pra ligar, porque o navegador exige. O som é analisado no aparelho, e nada é gravado nem enviado. Na abertura, a primeira fala já leva pra dentro da cabeça. Depois disso, só a rolagem move a viagem. O botão do lado mostra o que dá pra fazer em cada cena. As reações crescem aos poucos e têm intervalo mínimo entre elas, pra não piscar nem assustar.
@@ -37,7 +37,7 @@ Depois abra `http://localhost:8000`. O microfone só funciona em `localhost` ou 
 
 - **Movimento:** em Ajuda dá pra escolher parado, suave ou completo. O site respeita a preferência do aparelho por menos movimento. Parado, o conteúdo continua inteiro e aparece um botão pra ligar o movimento.
 - **Teclado e leitor de tela:** tudo funciona sem mouse, e os textos são texto de verdade, fora das imagens.
-- **Celular:** funciona em pé e deitado, com imagens menores na memória.
+- **Celular:** a cena ocupa a tela toda, em pé ou deitado. Pontos de luz presos à ilustração abrem os textos numa folha, com a câmera parada. "Explorar esta cena" mostra os mesmos textos em lista.
 - **Aparelho lento:** a página baixa a nitidez e depois alguns efeitos, sem tirar o 3D.
 - **Aparelho sem 3D:** aparece um desenho plano, com o mesmo conteúdo.
 - **Microfone:** é opcional e só liga quando a pessoa toca no botão, que fica dourado enquanto ouve. O site mede só o som, no próprio aparelho. Não reconhece palavras, não grava, não envia e não diz como a pessoa está se sentindo.

@@ -324,12 +324,13 @@ const Cena = (() => {
   }
 
   const ehLargo = (w, h) => w >= 820 || (w > h && h <= 560);          // texto de um lado e cena do outro: computador, ou celular deitado
+  const ehMovel = (w, h) => !ehLargo(w, h) || h <= 560;             // celular, em pé ou deitado: a cena é a tela toda e o texto mora nos pontos de luz
   const DESENHO = [cabeca, pensamentos, corpo, ciclo, alarme];
   let cr = 0;                        // calma da rolagem: os ritmos seguem ela, pra voz não dar tranco
   // onde a cena fica na tela, igual no 3D e aqui
   function lugar(w, h) {
     const largo = ehLargo(w, h);
-    return { largo, cx: largo ? .61 : .5, cy: largo ? .5 : .34, u: (largo ? Math.min(w * .64, h * .98) : Math.min(w * 1.02, h * .62)) / 1000 };
+    return { largo, cx: largo ? .61 : .5, cy: largo ? .5 : .42, u: (largo ? Math.min(w * .64, h * .98) : Math.min(w * 1.02, h * .62)) / 1000 };
   }
 
   /* estado: { z, calma, t (segundos), ar (0 a 1, respiração), semZoom } */
@@ -362,6 +363,6 @@ const Cena = (() => {
     g.fillStyle = v; g.fillRect(0, 0, w, h);
     return rgba(cf);
   }
-  return { ehLargo, desenhar, lugar, FUNDO_IDA, FUNDO_VOLTA, suave, mix, lim };
+  return { ehLargo, ehMovel, desenhar, lugar, FUNDO_IDA, FUNDO_VOLTA, suave, mix, lim };
 })();
 if (typeof module !== 'undefined') module.exports = Cena;

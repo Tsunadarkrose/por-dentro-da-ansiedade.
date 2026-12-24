@@ -26,9 +26,9 @@ Then open `http://localhost:8000`. The microphone only works on `localhost` or o
 | Mouse, or drag a finger | Gently turns the scene, and nearby threads make room and glow |
 | P key | Pauses and resumes motion |
 | I key | Shows frames per second and the mode in use, for when something stutters |
-| Speak (or hold a finger, or key 1) | The whirlpool slows, the leg stops bouncing, the way out of the track lights up and the alarm quiets down |
+| Speak (or hold a finger, or key 1) | The knots among the thoughts come loose, the leg settles little by little, the running on the track loses its hurry and the alarm pulses more slowly. If the voice stops, the scene stays as it is and returns very slowly |
 | Speak louder (or double tap, or key 2) | The scene opens up and the light grows |
-| Clap (or tap once, or key 3) | A wave of light passes and interrupts whatever is spinning |
+| Clap (or tap once, or key 3) | A wave of light passes. On the track, another way appears for a moment |
 | Help | Contacts by country, sound, motion and sources |
 
 It is a single screen. Voice needs one press to turn on, because browsers require it. Sound is analysed on your device, and nothing is recorded or sent. At the opening, the first words spoken lead into the head. After that, only scrolling moves the journey. The button at the side shows what you can do in each scene. Reactions grow gradually and have a minimum gap between them, so nothing flashes or startles.
@@ -37,7 +37,7 @@ It is a single screen. Voice needs one press to turn on, because browsers requir
 
 - **Motion:** Help lets you choose still, gentle or full. The site respects the device's reduced-motion setting. With motion off, all the content is still there, and a button appears to turn motion on.
 - **Keyboard and screen readers:** everything works without a mouse, and the text is real text, outside the images.
-- **Phones:** works in portrait and landscape, with smaller images in memory.
+- **Phones:** the scene fills the screen, in portrait or landscape. Points of light fixed to the illustration open the texts in a sheet, while the camera stays still. "Explore this scene" shows the same texts as a list.
 - **Slow devices:** the page lowers sharpness and then some effects, without dropping the 3D.
 - **Devices without 3D:** a flat drawing appears, with the same content.
 - **Microphone:** optional, and on only after the person presses the button, which turns gold while listening. The site only measures sound, on the device itself. It does not recognise words, record, send anything or tell people how they feel.

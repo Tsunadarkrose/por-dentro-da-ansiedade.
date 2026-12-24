@@ -35,6 +35,7 @@ class Detector {
     this.gritando = forte ? this.gritando + 1 : Math.max(0, this.gritando - 3);
     if (this.falando > 40 && !forte) this.voz += (Math.min(.12, this.nivel) - this.voz) * .0015;   // aprende o seu volume normal
     this.falando = Math.min(this.falando, 90); this.gritando = Math.min(this.gritando, 60);
+    this.seguida = fala && !forte && r > this.nivel * .3 ? (this.seguida || 0) + 1 : Math.max(0, (this.seguida || 0) - 12); this.firme = this.seguida > 180 ? 1 : 0;      // um som sustentado: quase um segundo sem pausa
     this.fala = this.falando > 34 ? 1 : 0;                // uns 170 ms de voz seguida
     this.alta = this.gritando > 34 ? 1 : 0;
     this.volume = Math.min(1, Math.max(0, Math.log10(this.nivel / Math.max(.001, this.chao)) / 1.7));   // só pro anel do botão
