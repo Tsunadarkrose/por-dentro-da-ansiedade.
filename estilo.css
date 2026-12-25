@@ -193,3 +193,9 @@ html.movel{touch-action:pan-y;overscroll-behavior:none}.movel body{overscroll-be
 @keyframes dedo1{0%,14%{transform:translate(-20px,12px)}62%,80%{transform:translate(-62px,42px)}100%{transform:translate(-20px,12px)}}@keyframes dedo2{0%,14%{transform:translate(14px,-12px)}62%,80%{transform:translate(52px,-54px)}100%{transform:translate(14px,-12px)}}
 .parado #pinca g{animation:none!important}.deitado #pinca{top:20px;left:70%}
 .movel #nota,.movel #pedido,.movel #mexer{left:50%;width:max-content;margin:0;transform:translateX(-50%)}
+/* nos nós, o anel do microfone respira enquanto espera a voz e acende quando ouve */
+#semvoz{display:none}.movel #semvoz:not([hidden]){display:block;position:absolute;left:50%;bottom:202px;transform:translateX(-50%);min-height:44px;padding:8px 18px;border-radius:22px;font-size:15px}.preso #semvoz{visibility:hidden}
+.movel #mic.espera::before{content:'';position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(255,211,170,.75);animation:espera 2.4s ease-in-out infinite}
+.movel #mic.ouviu::before{content:'';position:absolute;inset:-14px;border-radius:50%;border:4px solid #fff3e2;opacity:1;transform:scale(calc(1 + var(--volume,0)*.18))}
+@keyframes espera{0%,100%{transform:scale(.92);opacity:.25}50%{transform:scale(1.06);opacity:.9}}.parado #mic.espera::before{animation:none}
+.movel:not(.deitado) #nota,.movel:not(.deitado) #pedido{max-width:calc(100vw - 136px)}

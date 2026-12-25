@@ -8,6 +8,8 @@ class Detector {
     this.g1 = 1 - Math.exp(-2 * Math.PI * 120 / taxa); this.g2 = 1 - Math.exp(-2 * Math.PI * 3500 / taxa); this.b1 = this.b2 = this.a1 = this.a2 = 0;
     this.nivel = 0; this.rapido = 0; this.chao = 0; this.blocos = []; this.bloco = 9; this.voz = 0; this.ouvidos = 0;
     this.falando = 0; this.gritando = 0; this.segura = 0; this.seguida = 0; this.fala = 0; this.alta = 0; this.firme = 0; this.volume = 0;
+    // voz de gente: além do volume, as cordas vocais repetem a mesma onda de 75 a 400 vezes por segundo. Ventilador, atrito e batida não repetem
+    this.onda = new Float32Array(512); this.k = 0; this.salto = Math.max(1, Math.round(taxa / 8000)); this.soma = this.conta = 0; this.tons = 0; this.desde = 999; this.humana = 0; this.som = 0; this.mudo = 0;
   }
   ouvir(pcm) {                                            // amostras de -1 a 1, na ordem em que chegaram
     let b = this.resto.length ? Float32Array.from([...this.resto, ...pcm]) : pcm, i = 0;
@@ -19,6 +21,7 @@ class Detector {
     for (let k = i; k < i + this.passo; k++) {
       const x = b[k]; e += x * x; d += (x - this.ant) ** 2; this.ant = x;
       this.b1 += (x - this.b1) * this.g1; const y = x - this.b1; this.b2 += (y - this.b2) * this.g1; const z = y - this.b2; this.a1 += (z - this.a1) * this.g2; this.a2 += (this.a1 - this.a2) * this.g2; ev += this.a2 * this.a2;
+      this.soma += this.a2; if (++this.conta >= this.salto) { this.onda[this.k++ & 511] = this.soma / this.conta; this.soma = this.conta = 0; }
     }
     const r = Math.sqrt(e / this.passo), v = Math.sqrt(ev / this.passo), brilho = e ? d / e * (this.taxa / 48000) ** 2 : 0, h = this.hist, n = this.n++;
     const antes = (de, ate) => { let s = 0; for (let k = de; k < ate; k++) s += h[(n - 1 - k + 640) & 63]; return s / (ate - de); };
@@ -49,8 +52,18 @@ class Detector {
     if (this.falando > 40 && !aprende) this.voz += (this.nivel - this.voz) * (forte ? .0002 : .0015);
     this.seguida = fala && !forte && v > this.nivel * .3 ? this.seguida + 1 : Math.max(0, this.seguida - 12); this.firme = this.seguida > 180 ? 1 : 0;      // um som sustentado: quase um segundo sem pausa
     if (this.falando > 24) this.segura = 110; else if (this.segura) this.segura--;      // a pausa entre duas palavras não interrompe
+    this.mudo = r < 1e-6 ? this.mudo + 1 : 0;
+    if (n % 4 === 3) { this.tons = fala && this.repete() ? Math.min(12, this.tons + 1) : Math.max(0, this.tons - 1); }
+    this.desde = this.tons > 4 ? 0 : this.desde + 1; this.humana = this.desde < 80 ? 1 : 0;      // um décimo de segundo de voz abre, e a pausa entre palavras não fecha
+    this.som = fala ? Math.min(200, this.som + 1) : 0;
     this.fala = this.segura > 0 ? 1 : 0; this.alta = this.gritando > 34 ? 1 : 0;
     this.volume = Math.min(1, Math.max(0, Math.log10(this.nivel / (this.chao + .0002)) / 1.5));   // só pro anel do botão
+  }
+  repete() {                                              // compara os últimos 40 ms com eles mesmos, um pouco antes
+    const o = this.onda, k = this.k, N = 320, f = this.taxa / this.salto, de = Math.floor(f / 400), ate = Math.min(190, Math.ceil(f / 75)); if (k < N + ate) return false;
+    let e0 = 1e-12; let fim = 0; for (let i = 1; i <= N; i++) { e0 += o[(k - i) & 511] ** 2; if (i === N / 4) fim = e0; } if (fim < e0 * .045) return false;      // uma batida ressoa e some; a voz se mantém
+    let ant = 0, sobe = false, m = 0; for (let L = de - 1; L <= ate; L++) { let s = 0, e = 1e-12; for (let i = 1; i <= N; i++) { const y = o[(k - i - L) & 511]; s += o[(k - i) & 511] * y; e += y * y; } const c = s / Math.sqrt(e0 * e); if (c < ant && sobe) m = Math.max(m, ant); sobe = c > ant; ant = c; }
+    return m > .5;
   }
 }
 

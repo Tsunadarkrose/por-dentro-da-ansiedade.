@@ -26,7 +26,7 @@ Depois abra `http://localhost:8000`. O microfone só funciona em `localhost` ou 
 | Mouse, ou arrastar o dedo | Gira a cena de leve, e os fios por perto abrem espaço e brilham |
 | Tecla P | Pausa e volta o movimento |
 | Tecla I | Mostra os quadros por segundo e o modo em uso, pra quando algo travar |
-| Falar (ou segurar o dedo, ou a tecla 1) | Nos pensamentos, os nós se soltam um a um, na ida e na volta. Nas outras cenas da ida a resposta é pequena, e na volta a perna encontra outro ritmo. No silêncio, tudo fica como está |
+| Falar (ou segurar o dedo, ou a tecla 1) | Nos pensamentos, os nós se soltam um a um, na ida e na volta. Nas outras cenas da ida a resposta é pequena, e na volta a perna encontra outro ritmo. No silêncio, tudo fica como está. No celular, os nós só se abrem com voz de gente: barulho, toque e gestos não abrem, e quem não usa o microfone tem o botão "Soltar um nó" |
 | Falar mais alto (ou dois toques, ou a tecla 2) | Nos pensamentos, os fios se apertam um pouco e o nó se solta mais devagar. Nas outras cenas a luz cresce, menos no alarme |
 | Bater palma (ou um toque, ou a tecla 3) | Uma onda de luz passa. O toque também solta o nó tocado, acende um trecho do ciclo ou abre o outro caminho |
 | Círculos numerados, ou "Explorar esta cena" | Abrem as explicações e as três práticas, com a câmera parada |

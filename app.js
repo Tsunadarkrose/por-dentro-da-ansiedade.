@@ -45,7 +45,7 @@
     if (folha.open) folha.close(); botaoMic(); montarPainel(); atual = -1; medir();
   }
   /* o convite pra entrar: no celular, um só, com os dois gestos que funcionam */
-  function convite() { const r = document.querySelector('.rola'); if (r) r.textContent = movel && celular ? T().pinca[0] : T().role; $('#mais').setAttribute('aria-label', T().zoom[0]); $('#menos').setAttribute('aria-label', T().zoom[1]); }
+  function convite() { const r = document.querySelector('.rola'); if (r) r.textContent = movel && celular ? T().pinca[0] : T().role; $('#semvoz').textContent = T().noOp[0]; $('#mais').setAttribute('aria-label', T().zoom[0]); $('#menos').setAttribute('aria-label', T().zoom[1]); }
   function montarPainel() {
     const t = T(), p = PAISES[pais], fone = (n) => el('a', { href: 'tel:' + n.replace(/\s/g, '').replace('*', '%2A'), textContent: n });
     const sel = el('select', { id: 'pais', onchange: (e) => { pais = e.target.value; guarda.por('pais', pais); montarPainel(); $('#pais').focus(); } },
@@ -219,10 +219,11 @@
   function momento(dt, falou) {
     if (!movel || !celular) return; const a = agoraS(), n = atual, perto = Math.abs(passo - n) < .12 && !folha.open && !painel.open;
     if (n === 3 && falou && perto) { falaTrecho += dt; if (falaTrecho > 1.5) { falaTrecho = 0; acenderTrecho(); } }
-    const v = Math.min(1, andou(n)), r = Math.round(v * 100); if (r !== feitoAnel) { feitoAnel = r; $('#mic').style.setProperty('--feito', 100 - r); $('#mic').classList.toggle('pronto', r >= 98); }
+    const v = Math.min(1, andou(n)), l = soVoz() ? nosDaqui() : null, r = Math.round((l ? (vez >= 0 ? l[vez] : 0) : v) * 100); if (r !== feitoAnel) { feitoAnel = r; $('#mic').style.setProperty('--feito', 100 - r); $('#mic').classList.toggle('pronto', r >= 98); }
     if (perto) chegou = chegou || a; else chegou = 0;
     if (perto && v > .97 && !prontos.has(n)) { prontos.add(n); dizer(T().feito[n], 5.5); if (n < 9) setTimeout(() => { if (atual === n && !pinca && !embalo) mostrarDedos(7); }, 5600); }
-    const txt = !perto || notaFim || (n === 0 && !ouvido) || prontos.has(n) ? '' : T()[ouvido ? 'pede' : 'pedeToque'][n]; if (txt !== pedidoTxt) { pedidoTxt = txt; const p = $('#pedido'); if (txt) p.textContent = txt; p.classList.toggle('ver', !!txt); }
+    const d = ouvido?.det, txt = l && perto && !(notaFim && !falou) ? (Math.min(...l) >= .985 ? '' : T().nosVoz[!d ? 0 : d.mudo > 500 ? 4 : falou ? 2 : d.som > 90 ? 3 : l.some((x) => x >= .985) ? 5 : 1]) : !perto || notaFim || (n === 0 && !ouvido) || prontos.has(n) ? '' : T()[ouvido ? 'pede' : 'pedeToque'][n]; if (txt !== pedidoTxt) { pedidoTxt = txt; const p = $('#pedido'); if (txt) p.textContent = txt; p.classList.toggle('ver', !!txt); }
+    $('#semvoz').hidden = !(l && perto && negado && !ouvido && Math.min(...l) < .985);
     if (chegou && a - chegou > 22 && n > 0 && n < 9 && !falou && aprendeu !== n) { aprendeu = n; mostrarDedos(7); }
     if (sinal.classList.contains('ver') && Math.abs(alvo - n) > .06) esconderDedos();
   }
@@ -232,19 +233,21 @@
   const reacao = (tipo) => T().reacoes[atual][['fala', 'alta', 'palma'].indexOf(tipo)];
   /* o que dá pra fazer aqui, e o que acontece */
   function montarAcoes() {
-    const nomes = T().acoes[ouvido ? 'voz' : matchMedia('(pointer: coarse)').matches ? 'toque' : 'mouse'], [antes, depois] = T().nav, b = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
-    $('#acoes').replaceChildren(...(movel && celular ? [el('li', {}, el('b', { textContent: T().pinca[1] }), T().pinca[2]), ...(nosDaqui() ? [el('li', { className: 'botoes' }, b(T().noOp[0], () => { abrirOpcoes(false); soltarNo(); }), b(T().noOp[1], () => { abrirOpcoes(false); observa = agoraS() + 14; dizer(T().obs, 4); }))] : [])] : []), ...['fala', 'alta', 'palma'].map((q, i) => el('li', {}, el('b', { textContent: nomes[i] }), reacao(q))), el('li', { className: 'botoes' }, ...(atual > 0 ? [b(antes, () => irPara(atual - 1))] : []), ...(atual < 9 ? [b(depois, () => irPara(atual + 1))] : []), b('', pausar, 'pausa')), ...controleSom()); rotuloPausa();
+    const nomes = T().acoes[ouvido || soVoz() ? 'voz' : matchMedia('(pointer: coarse)').matches ? 'toque' : 'mouse'], [antes, depois] = T().nav, b = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
+    $('#acoes').replaceChildren(...(movel && celular ? [el('li', {}, el('b', { textContent: T().pinca[1] }), T().pinca[2]), ...(nosDaqui() ? [el('li', { className: 'botoes' }, b(T().noOp[0], () => { abrirOpcoes(false); soltarNo(); }))] : [])] : []), ...['fala', 'alta', 'palma'].map((q, i) => el('li', {}, el('b', { textContent: nomes[i] }), i === 2 && soVoz() ? T().reacoes[0][2] : reacao(q))), el('li', { className: 'botoes' }, ...(atual > 0 ? [b(antes, () => irPara(atual - 1))] : []), ...(atual < 9 ? [b(depois, () => irPara(atual + 1))] : []), b('', pausar, 'pausa')), ...controleSom()); rotuloPausa();
   }
   function abrirOpcoes(sim) { $('#acoes').hidden = !sim; $('#opcoes').setAttribute('aria-expanded', sim); }
   const noPerto = (x, y) => (vista?.nos && x !== undefined ? vista.nos.reduce((m, p, i) => { const l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; return l < Math.max(70, p?.[2] * 1.25) && l < m[1] ? [i, l] : m; }, [-1, 1e9])[0] : -1);
   /* os mesmos nós na ida e na volta, cada lado com o seu estado */
+  /* no celular, quem abre um nó é a voz da pessoa. Silêncio, barulho em volta, toque, rolagem e pinça não abrem. Sem microfone, resta o botão */
+  const soVoz = () => movel && celular && (atual === 1 || atual === 8); let negado = false;
   const nosDaqui = () => (atual === 1 ? lacos : atual === 8 ? soltos : null), falta = (l) => (movel && w < h ? [3, 2, 1, 0] : [1, 0, 3, 2]).find((i) => l[i] < .985) ?? -1;      // começa pelo nó mais à vista: no celular em pé, os de cima ficam atrás do texto
   function soltarNo(i = -1, quanto = 1) { const l = nosDaqui(); if (!l) return; if (i < 0) i = vez >= 0 && l[vez] < .985 ? vez : falta(l); if (i < 0) return; vez = i; puxao[i] = Math.max(puxao[i], Math.min(quanto, 1 - l[i])); M.tNo[i] = agoraS(); dizer(reacao('palma')); rodar(); }
   function desatar(dt, falou, grita, firme) {
     const l = nosDaqui(), a = agoraS(); if (l && falou) { if (noPego >= 0) vez = noPego; else if (vez < 0 || l[vez] >= .985) vez = falta(l); }      // fica no mesmo nó até ele soltar, mesmo com pausas
     for (let i = 0; i < 4; i++) {
       const v = l ? l[i] : 1, voz = l && falou && i === vez && v < 1, meta = voz ? (grita ? .24 : firme ? .5 : .42) : puxao[i] > 0 && v < 1 ? .5 : 0;
-      vel[i] += (meta - vel[i]) * (1 - Math.exp(-dt * (meta ? 5 : 2.5))); if (vel[i] < .002) vel[i] = 0;
+      vel[i] += (meta - vel[i]) * (1 - Math.exp(-dt * (meta ? 5 : soVoz() ? 9 : 2.5))); if (vel[i] < .002) vel[i] = 0;
       if (l && vel[i]) { const anda = Math.min(1 - v, vel[i] * dt); l[i] = v + anda; if (!voz) puxao[i] = Math.max(0, puxao[i] - anda); if (l[i] > .985) { l[i] = 1; puxao[i] = 0; } } if (!l) puxao[i] = vel[i] = 0;
       if (meta) M.tNo[i] = a; vivo[i] += ((meta ? 1 : 0) - vivo[i]) * (1 - Math.exp(-dt * 5)); if (vivo[i] < .004) vivo[i] = 0;
       M.nos[i] = suave(0, .3, a - M.tNo[i] + .3) * (1 - suave(3.5, 5, a - M.tNo[i]));
@@ -252,18 +255,19 @@
   }
   function palma(x, y, som) {
     const a = agoraS(); if (a - tPalma < .7 || painel.open || folha.open) return;   // no máximo uma onda a cada 0,7 s, sem piscar
-    tPalma = a; const q = noPerto(x, y), id = T().niveis[atual].id, noh = id === '2A' || id === '2B'; dizer(som && noh ? T().reacoes[0][2] : reacao('palma')); if (som && noh) return rodar();      // a palma só faz uma onda: quem solta o nó é a voz ou o toque
+    tPalma = a; const q = noPerto(x, y), id = T().niveis[atual].id, noh = id === '2A' || id === '2B'; dizer(som && noh ? T().reacoes[0][2] : noh && soVoz() ? T().nosVoz[ouvido ? 1 : 0] : reacao('palma')); if (som && noh) return rodar();      // a palma só faz uma onda: quem solta o nó é a voz ou o toque
+    if (noh && soVoz()) return rodar();
     if (noh) soltarNo(q, .55);
     if (id === '4A') { let i = (M.trecho + (M.tTrecho > 0 ? 1 : 0)) % 4; if (x !== undefined && vista?.naFoto) i = Mundo.ESTACOES.reduce((m, [u, v], k) => { const p = vista.naFoto(4, u, v, Mundo.distPista(v)), l = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; return l < m[1] ? [k, l] : m; }, [i, 1e9])[0]; acenderTrecho(i); }
     if (id === '5B' || id === '3B') calmas[atual] = lim(calmas[atual] + .3); if (id === '4B') calmas[atual] = 1;
     rodar();
   }
   function reagir(dt) {
-    const a = agoraS(), d = ouvido?.ler(), olha = a < observa && (atual === 1 || atual === 8), fala = (d && d.fala) || toque.fala || olha, grita = (d && d.alta) || a < toque.altaAte;
+    const a = agoraS(), d = ouvido?.ler(), trava = soVoz(), olha = a < observa && (atual === 1 || atual === 8), fala = trava ? !!(d && d.fala && d.humana) : (d && d.fala) || toque.fala || olha, grita = trava ? !!(fala && d.alta) : (d && d.alta) || a < toque.altaAte;
     if (d) $('#mic').style.setProperty('--volume', (d.volume || 0).toFixed(2));
     alta = lim(alta + (grita ? dt / .35 : -dt / 1.6));
     const falou = fala || grita, entreNos = atual === 1 || atual === 8;      // qualquer voz solta. A forte solta mais devagar e aperta os fios um pouco, por pouco tempo
-    $('#mic').classList.toggle('ouviu', !!d?.fala);
+    $('#mic').classList.toggle('ouviu', trava ? fala : !!d?.fala); $('#mic').classList.toggle('espera', trava && !fala);
     tForte = grita ? tForte + dt : 0; tensa += ((entreNos && tForte > .5 ? .4 : 0) - tensa) * (1 - Math.exp(-dt * (tForte > .35 ? 1.1 : .8))); if (tensa < .002) tensa = 0;
     if (falou) calmas[atual] = lim(calmas[atual] + dt * (movel ? Math.max(.24, RITMO[atual]) : RITMO[atual]) * (grita ? .5 : d?.firme ? 1.35 : 1));      // um som contínuo e confortável ajuda um pouco mais, mas não é preciso
     if (atual === 5 && !quieto) calmas[5] = lim(calmas[5] + dt / 28);      // sem fazer nada, o dourado também chega
@@ -285,7 +289,7 @@
   function estado() {
     const i = Math.min(PARADAS.length - 2, Math.floor(passo)), rolada = suave(.05, .95, passo - 4), s = tempo % 10;
     const ar = quieto ? .5 : .5 - .5 * Math.cos(s / 10 * Math.PI * 2), desdePalma = agoraS() - tPalma;
-    return { u: quieto ? Math.round(passo) : passo, voz: vozes().map((v) => suave(0, 1, v)), z: mix(PARADAS[i], PARADAS[i + 1], suave(.05, .95, passo - i)), calma: Math.max(rolada, calmaVoz * .4), rolada, t: tempo, ar, semZoom: quieto, dedo: dedoXY, dedoF: quieto ? 0 : dedoF * FORCAS[mov], forca: FORCAS[mov], textos: T(), alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, f: { ...fases, ...M, tensa, vira: quieto ? 1 : Math.max(calmas[5], passo > 5.5 ? 1 : 0), rota: Math.max(M.rota, passou(6)), perna: .06 + .94 * (1 - Math.max(suave(0, .9, calmas[7]), passou(7))), peito: desdePalma < 4 ? suave(0, .3, desdePalma) * (1 - suave(1.2, 4, desdePalma)) : 0, nos: lacos.map((v) => suave(0, 1, v)), vivo, soltos: soltos.map((v) => suave(0, 1, Math.max(v, passou(8)))), marcas: { ...M, perguntas: soltos.map((v) => suave(.45, .9, v)) }, pausa, alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, ar } };
+    return { u: quieto ? Math.round(passo) : passo, voz: vozes().map((v) => suave(0, 1, v)), z: mix(PARADAS[i], PARADAS[i + 1], suave(.05, .95, passo - i)), calma: Math.max(rolada, calmaVoz * .4), rolada, t: tempo, ar, semZoom: quieto, dedo: dedoXY, dedoF: quieto ? 0 : dedoF * FORCAS[mov], forca: FORCAS[mov], textos: T(), alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, f: { ...fases, ...M, tensa, vira: quieto ? 1 : Math.max(calmas[5], passo > 5.5 ? 1 : 0), rota: Math.max(M.rota, passou(6)), perna: .06 + .94 * (1 - Math.max(suave(0, .9, calmas[7]), passou(7))), peito: desdePalma < 4 ? suave(0, .3, desdePalma) * (1 - suave(1.2, 4, desdePalma)) : 0, nos: lacos.map((v) => suave(0, 1, v)), vivo, soltos: soltos.map((v) => suave(0, 1, movel && celular ? v : Math.max(v, passou(8)))), marcas: { ...M, perguntas: soltos.map((v) => suave(.45, .9, v)) }, pausa, alta: atual === 1 || atual === 8 ? 0 : alta, desdePalma, ar } };
   }
   function pintar() {
     if (!w) return; const e = estado();
@@ -357,12 +361,13 @@
   async function alternarMic() {
     if (abrindo) return;
     if (ouvido) { ouvido.fechar(); ouvido = null; }
-    else { abrindo = true; try { ajustarSom(.6); ouvido = await abrirOuvido(() => palma(undefined, undefined, true)); ouvido.aoCair(() => { if (ouvido) { ouvido = null; botaoMic(); ajustarSom(3); } }); dizer(T().voz.dica, 7); abrirOpcoes(false); } catch { dizer(T().voz.nao, 8); } finally { abrindo = false; } }
+    else { abrindo = true; try { ajustarSom(.6); ouvido = await abrirOuvido(() => palma(undefined, undefined, true)); ouvido.aoCair(() => { if (ouvido) { ouvido = null; botaoMic(); ajustarSom(3); } }); negado = false; dizer(soVoz() ? T().nosVoz[1] : T().voz.dica, soVoz() ? 2.5 : 7); abrirOpcoes(false); } catch { negado = true; dizer(soVoz() ? T().nosVoz[6] : T().voz.nao, 8); } finally { abrindo = false; } }
     botaoMic(); montarAcoes(); ajustarSom(ouvido ? .6 : 3); rodar();
   }
   { let t0 = 0, seg = 0; const b = $('#mic'), fim = () => { clearTimeout(seg); if (toque.fala && t0) toque.fala = false; };      // no celular, segurar o botão faz o mesmo que falar
     b.addEventListener('pointerdown', () => { if (!movel) return; t0 = agoraS(); seg = setTimeout(() => { toque.fala = true; esconderDedos(); rodar(); }, 380); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, fim);
-    b.addEventListener('contextmenu', (e) => e.preventDefault()); b.onclick = () => { const longo = t0 && agoraS() - t0 > .36; t0 = 0; if (!longo) alternarMic(); }; }
+    b.addEventListener('contextmenu', (e) => e.preventDefault()); b.onclick = () => { const longo = t0 && agoraS() - t0 > .36; t0 = 0; if (!longo || (soVoz() && !ouvido)) alternarMic(); }; }
+  $('#semvoz').onclick = () => soltarNo();
 
   /* ---------- sem microfone: toque = palma, dois toques = voz alta, segurar = fala ---------- */
   let dedo = null, espera = 0;

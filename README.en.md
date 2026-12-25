@@ -26,7 +26,7 @@ Then open `http://localhost:8000`. The microphone only works on `localhost` or o
 | Mouse, or drag a finger | Gently turns the scene, and nearby threads make room and glow |
 | P key | Pauses and resumes motion |
 | I key | Shows frames per second and the mode in use, for when something stutters |
-| Speak (or hold a finger, or key 1) | Among the thoughts, the knots come loose one by one, on the way in and on the way back. In the other scenes on the way in the response is small, and on the way back the leg finds another rhythm. In silence, everything stays as it is |
+| Speak (or hold a finger, or key 1) | Among the thoughts, the knots come loose one by one, on the way in and on the way back. In the other scenes on the way in the response is small, and on the way back the leg finds another rhythm. In silence, everything stays as it is. On phones, the knots only open with a human voice: noise, taps and gestures don't open them, and anyone not using the microphone has the "Loosen a knot" button |
 | Speak louder (or double tap, or key 2) | Among the thoughts, the threads tighten a little and the knot loosens more slowly. In the other scenes the light grows, except at the alarm |
 | Clap (or tap once, or key 3) | A wave of light passes. A tap also loosens the knot you touch, lights a part of the cycle or opens the other way |
 | Numbered circles, or "Explore this scene" | Open the explanations and the three practices, with the camera still |
