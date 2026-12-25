@@ -73,7 +73,9 @@ const Mundo = (() => {
 
   // celular: a cena é desenhada fora da tela, no tamanho que o aparelho aguenta, e aqui vai pra tela já com o brilho, numa passada só
   const V_FIM = `attribute vec2 p; varying vec2 vU,vB; uniform vec2 uParte; void main(){ vB=p*.5+.5; vU=vB*uParte; gl_Position=vec4(p,0.,1.); }`;
-  const F_FIM = `precision highp float; varying vec2 vU,vB; uniform sampler2D uTex,uImg2,uBase2; uniform vec2 uTeto; uniform float uA; void main(){ vec3 c=texture2D(uTex,min(vU,uTeto)).rgb; if(uA>0.) c+=(texture2D(uImg2,vB).rgb+texture2D(uBase2,vB).rgb)*uA; gl_FragColor=vec4(c,1.); }`;
+  const F_FIM = `precision highp float; varying vec2 vU,vB; uniform sampler2D uTex,uImg2,uBase2; uniform vec2 uTeto,uPasso; uniform float uA,uCorte; vec3 l(vec2 d){ return texture2D(uTex,clamp(vU+d*uPasso,vec2(0.),uTeto)).rgb; }
+    void main(){ vec3 c=l(vec2(0.)), n=l(vec2(0.,1.)), s=l(vec2(0.,-1.)), e=l(vec2(1.,0.)), o=l(vec2(-1.,0.)), mi=min(c,min(min(n,s),min(e,o))), ma=max(c,max(max(n,s),max(e,o)));      // realce que respeita o contraste em volta: não cria halo nem estoura a luz
+      vec3 k=-sqrt(clamp(min(mi,1.-ma)/max(ma,vec3(.004)),0.,1.))*uCorte; c=clamp((c+(n+s+e+o)*k)/(1.+4.*k),mi*.9,ma*1.08); if(uA>0.) c+=(texture2D(uImg2,vB).rgb+texture2D(uBase2,vB).rgb)*uA; gl_FragColor=vec4(c,1.); }`;
 
   /* ---------- formas ---------- */
   function fios(lista) {
@@ -297,8 +299,8 @@ const Mundo = (() => {
       if (M.poRota) return; const s = sorteio(71);
       M.poRota = poeira(Array.from({ length: 1700 }, () => { const p = camera(1 + s() * 3.2, TRECHO).p, d = un([s() - .5, s() - .5, s() - .5]), r = 1.4 + s() ** .6 * 9; return [soma(p, d, r), [.012 + s() ** 3 * .055, s()]]; }));
     }
-    async function carregarFotos(base = 'imagens/', pronto, pequeno = false) {          // pequeno: celular, com metade da memória
-      const abre = async (url, simples) => { const b = await (await fetch(url)).blob(); if (!simples && typeof createImageBitmap === 'function') try { return await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', ...(pequeno && !/recorte|relevo|base/.test(url) ? { resizeWidth: 1104, resizeHeight: 621, resizeQuality: 'high' } : {}) }); } catch {} const im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); return im; };
+    async function carregarFotos(base = 'imagens/', pronto, enxuto = false) {          // enxuto: aparelho com pouca memória, com metade dela
+      const abre = async (url, simples) => { const b = await (await fetch(url)).blob(); if (!simples && typeof createImageBitmap === 'function') try { return await createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', ...(enxuto && !/recorte|relevo|base/.test(url) ? { resizeWidth: 1104, resizeHeight: 621, resizeQuality: 'high' } : {}) }); } catch {} const im = new Image(); im.src = URL.createObjectURL(b); await im.decode(); return im; };
       const sobe = (nome, im) => poeTextura(nome, (gl) => { const c = /corpo|perna|pista|pessoa|nucleo/.test(nome) ? gl.RGBA : gl.RGB; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !im.close); gl.texImage2D(gl.TEXTURE_2D, 0, c, c, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); im.close?.(); });
       let fila = Promise.resolve(); const naFila = (n, im) => (fila = fila.then(() => new Promise((ok) => setTimeout(() => { sobe(n, im); ok(); }, 12))));
       const lote = (l) => Promise.all(l.map(async ([n, u]) => naFila(n, await abre(base + u)))), altura = async (n, canal) => { const im = await abre(`${base}camadas/${n}`, 1), c = document.createElement('canvas'); c.width = 418; c.height = 235; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 418, 235); const px = x.getImageData(0, 0, 418, 235).data; return [im, (u, v) => { const x = lim(u) * 416.99, y = lim(v) * 233.99, i = x | 0, j = y | 0, a = x - i, b = y - j, P = (m, n) => px[(n * 418 + m) * 4 + canal]; return mix(mix(P(i, j), P(i + 1, j), a), mix(P(i, j + 1), P(i + 1, j + 1), a), b) / 255; }]; };
@@ -402,7 +404,7 @@ const Mundo = (() => {
       gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); const parte = [W / W0, H / H0]; let a2, b2;
       if (forca) { const [, a, a_, b, b_] = telas(W0, H0).t; a2 = a_; b2 = b_; const passa = (de, para, px, py, corte = 0, uParte = [1, 1]) => { gl.bindFramebuffer(gl.FRAMEBUFFER, para.f); gl.viewport(0, 0, para.w, para.h); poe(P.borra, TELA, { uTex: de.t, uPasso: [px * uParte[0], py * uParte[1]], uCorte: corte, uParte }); };
         passa(cena, a, 1.2 / a.w, 0, corte, parte); passa(a, a2, 0, 1.2 / a.h); passa(a2, b, 1.3 / b.w, 0); passa(b, b2, 0, 1.3 / b.h); }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W0, H0); poe(P.fim, TELA, { uTex: cena.t, uImg2: a2?.t, uBase2: b2?.t, uA: forca * .5, uParte: parte, uTeto: [(W - .5) / W0, (H - .5) / H0] });
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W0, H0); poe(P.fim, TELA, { uTex: cena.t, uImg2: a2?.t, uBase2: b2?.t, uA: forca * .5, uParte: parte, uPasso: [1 / W0, 1 / H0], uCorte: .17, uTeto: [(W - .5) / W0, (H - .5) / H0] });
     }
     let nev = null; function nevoa(W, H) { const w = Math.max(1, W >> 2), h = Math.max(1, H >> 2); if (nev && nev.w === w && nev.h === h) return nev; if (nev) { gl.deleteTexture(nev.t); gl.deleteFramebuffer(nev.f); } return nev = quadroLivre(w, h, 1); }
     /* prepara tudo antes da viagem: desenha cada parada num ponto só, pra placa de vídeo não engasgar no caminho */

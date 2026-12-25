@@ -39,7 +39,7 @@ Depois abra `http://localhost:8000`. O microfone só funciona em `localhost` ou 
 - **Movimento:** em Ajuda dá pra escolher parado, suave ou completo. O site respeita a preferência do aparelho por menos movimento. Parado, o conteúdo continua inteiro e aparece um botão pra ligar o movimento.
 - **Teclado e leitor de tela:** tudo funciona sem mouse, e os textos são texto de verdade, fora das imagens.
 - **Leitura:** cada cena mostra só uma frase. Os textos moram em círculos numerados, presos à ilustração: a pessoa abre o 1, segue pro 2 e, no último, passa pra próxima cena, com a câmera parada durante a leitura. Na cena dos nós, o círculo 1 reúne as dúvidas de quem vive com ansiedade. "Explorar esta cena" mostra os mesmos textos em lista.
-- **Celular:** a cena ocupa a tela toda, em pé ou deitado. Cada gesto, ou um toque na seta, leva direto pra cena seguinte. A nitidez do 3D se ajusta sozinha à força do aparelho, e só é calculado o que dá pra ver.
+- **Celular:** a cena ocupa a tela toda, em pé ou deitado. Abrir dois dedos entra mais fundo e fechar volta. Rolar com um dedo ou segurar os botões + e − também anda. A página fica travada durante a viagem, e num texto aberto a pinça aumenta só a letra. A nitidez do 3D se ajusta à força do aparelho, e só é calculado o que dá pra ver.
 - **Práticas:** são convites curtos, com uma demonstração silenciosa que só começa quando a pessoa toca. Com o movimento desligado, a imagem fica parada.
 - **Som ambiente:** o site é silencioso. O código está pronto pra um arquivo original ou licenciado, em `SOM_AMBIENTE`, em `dados.js`. Sem arquivo, o controle não aparece.
 - **Aparelho lento:** a página baixa a nitidez e depois alguns efeitos, sem tirar o 3D.
